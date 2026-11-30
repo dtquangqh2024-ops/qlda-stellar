@@ -612,12 +612,12 @@ var TKCS_HM=[['kien_truc','Architecture','Kiến trúc','Hồ sơ thiết kế k
 function tkCount(ma){var t=IX.tkcs[ma]||{};return TKCS_HM.filter(function(h){return t[h[0]]}).length}
 function tkRow(ma){var t=IX.tkcs[ma]||{},n=tkCount(ma);
   return '<div class="lkrow tkrow">'+TKCS_HM.map(function(h){var r=t[h[0]],tip=h[2]+': '+h[3];
-    return r?'<a class="lk tk" href="'+esc(r.url)+'" target="_blank" rel="noopener" title="'+esc(tip)+'">'+esc(h[1])+'</a>':'<span class="lk tk off" title="'+esc(tip)+' — folder not created yet">'+esc(h[1])+'</span>'}).join('')+
-    (n<TKCS_HM.length&&canLinkNew(ma)?'<button class="btn sm" data-tkc="'+ma+'">'+(n?'Create missing folders':'Create folders')+'</button>':'')+'</div>'}
+    return r?'<a class="lk tk" href="'+esc(r.url)+'" target="_blank" rel="noopener" title="'+esc(tip)+'">'+esc(h[1])+'</a>':'<span class="lk tk off" title="'+esc(tip)+' — folder not linked yet">'+esc(h[1])+'</span>'}).join('')+
+    (n<TKCS_HM.length&&canLinkNew(ma)?'<button class="btn sm" data-tkc="'+ma+'">'+(n?'Link missing folders':'Link folders')+'</button>':'')+'</div>'}
 function bindTkcs(v){v.querySelectorAll('[data-tkc]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();var ma=b.dataset.tkc;
-  b.disabled=true;b.textContent='Creating on Drive…';
-  api.tkcsCreate(ma).then(function(rows){S.data.TKCS=(S.data.TKCS||[]).filter(function(r){return r.ma_da!==ma}).concat(rows.filter(Boolean));index();render();toast('TKCS folders ready')})
-    .catch(function(e){b.disabled=false;b.textContent='Create folders';toast((e&&e.message)||String(e))})}})}
+  b.disabled=true;b.textContent='Linking…';
+  api.tkcsCreate(ma).then(function(rows){S.data.TKCS=(S.data.TKCS||[]).filter(function(r){return r.ma_da!==ma}).concat(rows.filter(Boolean));index();render();toast('TKCS folders linked')})
+    .catch(function(e){b.disabled=false;b.textContent='Link folders';toast((e&&e.message)||String(e))})}})}
 function lkRow(ma){var ls=IX.links[ma]||[];return ls.length?'<div class="lkrow">'+ls.map(function(l){return '<a class="lk" href="'+esc(l.url)+'" target="_blank" rel="noopener" title="'+esc(l.url)+'">'+esc(l.ten)+'</a>'}).join('')+'</div>':''}
 function canEdit(t){return S.user&&(canReview()?adm():t.nguoi_pt===S.user.ten)}
 var LUONG=['UNI','RMH','LHS'];
