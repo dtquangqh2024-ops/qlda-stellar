@@ -337,6 +337,8 @@ body:has(.qsend) .foot{padding-bottom:90px}
 .lkrow{display:flex;gap:6px;flex-wrap:wrap}
 .lk.tk{border-color:#0F766E;color:#0F766E}.lk.tk:hover{background:#0F766E;color:#fff}.lk.tk.off{border-style:dashed;border-color:var(--line,#c9d2de);color:var(--muted,#8a96a8);background:transparent;cursor:default}.lk.tk.off:hover{background:transparent;color:var(--muted,#8a96a8)}
 .lk.tk i{font-style:normal;font-size:9.5px;font-weight:800;background:#C0392B;color:#fff;border-radius:3px;padding:1px 4px;margin-right:5px}.lk.tk:hover i{background:#fff;color:#C0392B}
+.lk.tk .tkv{font-size:10px;font-weight:800;margin-left:6px;padding:0 4px;border-radius:3px;background:#0F766E;color:#fff}.lk.tk:hover .tkv{background:#fff;color:#0F766E}.lk.tk.edit{cursor:pointer}.lk.tk.edit:hover{outline:2px solid #F5A623}
+.tkmore{font-size:11px;align-self:center;margin-left:-3px;color:#0F766E;cursor:pointer;font-weight:700}
 .tkbox{margin-top:8px;display:flex;flex-direction:column;gap:5px}.tklbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7a90)}
 .lk{display:inline-flex;align-items:center;padding:4px 10px;border:1px solid var(--navy);border-radius:6px;color:var(--navy);font-size:12.5px;font-weight:600;text-decoration:none;background:var(--surface)}
 .lk:hover{background:var(--navy);color:#fff}
@@ -463,12 +465,16 @@ var api = LIVE ? {
   linkSave:function(l){return call('api_linkSave',S.token,l)},
   linkDelete:function(id){return call('api_linkDelete',S.token,id)},
   tkcsCreate:function(ma){return call('api_tkcsCreate',S.token,ma)},
+  tkcsVerSave:function(o){return call('api_tkcsVerSave',S.token,o)},
+  tkcsVerDelete:function(id){return call('api_tkcsVerDelete',S.token,id)},
   linkOrder:function(ma,ids){return call('api_linkOrder',S.token,ma,ids)},
   staff:function(){return call('api_staff',S.token)},
   staffPhoto:function(ma){return call('api_staffPhoto',S.token,ma)},
   updateStaff:function(p){return call('api_updateStaff',S.token,p)}
 } : {
   updateStaff:function(p){var c=Object.assign({},p);delete c.ma;return Promise.resolve(c)},
+  tkcsVerSave:function(o){var r=Object.assign({},o,{id:o.id||'V'+Date.now(),nguoi_tao:S.user.ten,thoi_diem:new Date().toISOString()});return Promise.resolve(r)},
+  tkcsVerDelete:function(){return Promise.resolve(true)},
   tkcsCreate:function(ma){var p=IX.pj[ma];return Promise.resolve(TKCS_HM.map(function(h){return {ma_da:ma,hang_muc:h[0],ten_folder:h[0],url:'https://drive.google.com/drive/folders/demo-'+ma+'-'+h[0],co_noi_dung:['kien_truc','ket_cau','pccc'].indexOf(h[0])>=0?'Có':'',loai_link:h[0]==='ket_cau'?'file':'folder'}}))},
   staffPhoto:function(ma){var p=(window.DEMO_STAFF||[]).filter(function(x){return x.ma===ma})[0];return Promise.resolve(p?(p.anh_lon||p.anh||''):'')},
   staff:function(){var l=JSON.parse(JSON.stringify(window.DEMO_STAFF||[]));if(!canReview())l.forEach(function(p){delete p.ngay_sinh});return Promise.resolve(l)},
@@ -548,7 +554,9 @@ function index(){
   var d=S.data;IX={pj:{},task:{},tasksBy:{},notesByTask:{},notesByPj:{},review:{},moc:{}};
   d.DuAn.forEach(function(p){IX.pj[p.ma]=p;IX.tasksBy[p.ma]=[];IX.notesByPj[p.ma]=[];IX.moc[p.ma]=[]});
   d.CongViec.forEach(function(t){IX.task[t.id]=t;if(t.cap==='xoa')return;t._stage=stageOf(t);(IX.tasksBy[t.ma_da]||(IX.tasksBy[t.ma_da]=[])).push(t)});
-  IX.tkcs={};(d.TKCS||[]).forEach(function(r){if(r.url)(IX.tkcs[r.ma_da]=IX.tkcs[r.ma_da]||{})[r.hang_muc]=r});
+  IX.tkcs={};(d.TKCS||[]).forEach(function(r){if(r.hang_muc==='tahk')r.hang_muc='hvac';if(r.url)(IX.tkcs[r.ma_da]=IX.tkcs[r.ma_da]||{})[r.hang_muc]=r});
+  IX.tkver={};(d.TKCS_PB||[]).forEach(function(v){var m=IX.tkver[v.ma_da]=IX.tkver[v.ma_da]||{};(m[v.hang_muc]=m[v.hang_muc]||[]).push(v)});
+  Object.keys(IX.tkver).forEach(function(k){Object.keys(IX.tkver[k]).forEach(function(h){IX.tkver[k][h].sort(function(a,b){return (String(b.ngay||'')+b.thoi_diem).localeCompare(String(a.ngay||'')+a.thoi_diem)})})});
   IX.links={};(d.LienKet||[]).forEach(function(l){(IX.links[l.ma_da]=IX.links[l.ma_da]||[]).push(l)});
   Object.keys(IX.links).forEach(function(k){IX.links[k].sort(function(a,b){return (+a.thu_tu||0)-(+b.thu_tu||0)})});
   d.BaoCaoTuan.forEach(function(n){if(IX.task[n.cv_id]&&IX.task[n.cv_id].cap==='xoa')return;(IX.notesByTask[n.cv_id]||(IX.notesByTask[n.cv_id]=[])).push(n);(IX.notesByPj[n.ma_da]||(IX.notesByPj[n.ma_da]=[])).push(n)});
@@ -606,16 +614,51 @@ function canNote(n){return S.user&&(canReview()?adm():n.nguoi_nhap===S.user.ten)
 var TKCS_HM=[['kien_truc','Architecture','Kiến trúc','Hồ sơ thiết kế kiến trúc công trình và hồ sơ kiến trúc phục vụ thẩm duyệt PCCC'],
   ['ket_cau','Structure','Kết cấu','Hồ sơ tính toán, thiết kế giải pháp kết cấu'],
   ['mep','MEP','Cơ điện','Thiết kế hệ thống điện, cấp thoát nước và các thiết bị cơ điện'],
-  ['tahk','HVAC','Thông gió – Điều hòa (TAHK)','Thiết kế hệ thống thông gió và điều hòa không khí'],
+  ['hvac','HVAC','Thông gió – Điều hòa không khí (HVAC)','Thiết kế hệ thống thông gió và điều hòa không khí'],
   ['pccc','Fire (PCCC)','Phòng cháy chữa cháy','Thiết kế giải pháp và hệ thống PCCC'],
   ['htkt','Infrastructure','Hạ tầng kỹ thuật (HTKT)','Thiết kế hệ thống hạ tầng kỹ thuật chung của khu nhà ở'],
   ['xlnt','WWTP (XLNT)','Trạm xử lý nước thải','Thiết kế riêng cho trạm xử lý nước thải của dự án']];
-function tkCount(ma){var t=IX.tkcs[ma]||{};return TKCS_HM.filter(function(h){return t[h[0]]&&t[h[0]].co_noi_dung==='Có'}).length}
-function tkRow(ma){var t=IX.tkcs[ma]||{},n=tkCount(ma),linked=TKCS_HM.some(function(h){return t[h[0]]});
-  return '<div class="lkrow tkrow">'+TKCS_HM.filter(function(h){return t[h[0]]&&t[h[0]].co_noi_dung==='Có'}).map(function(h){
-    var r=t[h[0]],pdf=r.loai_link==='file';return '<a class="lk tk'+(pdf?' pdf':'')+'" href="'+esc(r.link_mo||r.url)+'" target="_blank" rel="noopener" title="'+esc(h[2]+': '+h[3]+(pdf?' — mở file':' — mở thư mục'))+'">'+(pdf?'<i>PDF</i>':'')+esc(h[1])+'</a>'}).join('')+
-    (canLinkNew(ma)?'<button class="btn sm" data-tkc="'+ma+'" title="Scan the project TKCS folders; only items that contain files are shown">'+(linked?'↻ Rescan':'Link folders')+'</button>':'')+'</div>'}
-function bindTkcs(v){v.querySelectorAll('[data-tkc]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();var ma=b.dataset.tkc;
+function isFileUrl(u){return /\/file\/d\/|\.pdf(\?|$)|open\?id=/i.test(u||'')}
+function tkItem(ma,hm){var vs=(IX.tkver[ma]||{})[hm]||[],r=(IX.tkcs[ma]||{})[hm];
+  if(vs.length)return {url:vs[0].url,pdf:isFileUrl(vs[0].url),ver:vs[0].phien_ban,n:vs.length,vs:vs,auto:r};
+  if(r&&r.co_noi_dung==='Có')return {url:r.link_mo||r.url,pdf:r.loai_link==='file',n:0,vs:[],auto:r};
+  return null}
+function tkCount(ma){return TKCS_HM.filter(function(h){return tkItem(ma,h[0])}).length}
+function tkRow(ma){var t=IX.tkcs[ma]||{},ed=adm(),linked=TKCS_HM.some(function(h){return t[h[0]]});
+  return '<div class="lkrow tkrow">'+TKCS_HM.map(function(h){var it=tkItem(ma,h[0]);if(!it&&!ed)return '';
+    var tip=h[2]+': '+h[3]+(it&&it.vs.length?'\n'+it.vs.map(function(v){return v.phien_ban+(v.ngay?' · '+dmy(v.ngay):'')+(v.ghi_chu?' · '+v.ghi_chu:'')}).join('\n'):'')+(ed?'\n(Click to change link / add version)':'');
+    var inner=(it&&it.pdf?'<i>PDF</i>':'')+esc(h[1])+(it&&it.ver?'<b class="tkv">'+esc(it.ver)+'</b>':'');
+    if(ed)return '<a class="lk tk'+(it?'':' off')+' edit" data-tkv="'+ma+'|'+h[0]+'" title="'+esc(tip)+'">'+inner+(it?'':' +')+'</a>';
+    return '<a class="lk tk" href="'+esc(it.url)+'" target="_blank" rel="noopener" title="'+esc(tip)+'">'+inner+'</a>'+(it.n>1?'<a class="tkmore" data-tkv="'+ma+'|'+h[0]+'" title="All versions">'+it.n+' ▾</a>':'')}).join('')+
+    (ed&&canLinkNew(ma)?'<button class="btn sm" data-tkc="'+ma+'" title="Scan the project TKCS folders on Drive">'+(linked?'↻ Rescan':'Link folders')+'</button>':'')+'</div>'}
+function openTkcs(ma,hm){
+  closeDrawer();var p=IX.pj[ma],H=TKCS_HM.filter(function(h){return h[0]===hm})[0],it=tkItem(ma,hm),vs=it?it.vs:[],ED=adm(),auto=(IX.tkcs[ma]||{})[hm];
+  var bg=document.createElement('div');bg.className='drawer-bg';bg.id='drawerBg';bg.onclick=closeDrawer;
+  var d=document.createElement('aside');d.className='drawer';d.id='drawer';d.setAttribute('role','dialog');
+  var nextV='V'+String(vs.length+1).padStart(2,'0'),today=new Date().toISOString().slice(0,10);
+  d.innerHTML='<div class="dh"><div><div class="eyebrow">'+esc(p.ten)+' · Basic design (TKCS)</div><h2 style="margin-top:4px">'+esc(H[1])+' <span class="muted" style="font-size:14px;font-weight:500">'+esc(H[2])+'</span></h2></div><button class="btn sm x" id="dx">Close</button></div>'+
+   '<div class="db"><div class="muted" style="font-size:12px">'+esc(H[3])+'.'+(ED?' The button opens the newest version below; with no version entered it uses the folder scan.':'')+'</div>'+
+   (vs.length?'<h3>Versions</h3><div class="list">'+vs.map(function(v,i){return '<div class="li" data-v="'+esc(v.id)+'"><div class="body"><a class="lk tk" href="'+esc(v.url)+'" target="_blank" rel="noopener">'+(isFileUrl(v.url)?'<i>PDF</i>':'')+esc(v.phien_ban)+'</a>'+(i===0?' <span class="st ok">Latest</span>':'')+
+     '<div class="meta">'+(v.ngay?'<span class="mono">'+dmy(v.ngay)+'</span>':'')+(v.ghi_chu?'<span>'+esc(v.ghi_chu)+'</span>':'')+'<span>by '+esc(v.nguoi_tao||'')+'</span></div></div>'+
+     (ED?'<div class="row" style="gap:4px"><button class="btn sm" data-ved="'+esc(v.id)+'">Edit</button><button class="btn sm" data-vdel="'+esc(v.id)+'">Delete</button></div>':'')+'</div>'}).join('')+'</div>':'')+
+   (auto&&auto.url?'<h3>Folder on Drive (auto scan)</h3><div class="row"><a class="lk tk" href="'+esc(auto.url)+'" target="_blank" rel="noopener">Open folder '+esc(auto.ten_folder||H[1])+'</a>'+(auto.link_mo&&auto.link_mo!==auto.url?'<a class="lk tk" href="'+esc(auto.link_mo)+'" target="_blank" rel="noopener">'+(auto.loai_link==='file'?'<i>PDF</i>Single file':'Content folder')+'</a>':'')+(auto.co_noi_dung==='Có'?'':'<span class="muted" style="font-size:12px">(empty)</span>')+'</div>':'')+
+   (ED?'<div class="panel" style="border-style:dashed;margin-top:14px"><div class="bd form" id="vForm"><label>Version<input type="text" id="v_pb" value="'+nextV+'"></label><label>Issue date<input type="date" id="v_ngay" value="'+today+'"></label>'+
+     '<label class="full">Link (PDF file or Drive folder)<input type="text" id="v_url" placeholder="https://drive.google.com/..."></label><label class="full">Note<input type="text" id="v_gc" placeholder="e.g. Revised per DOC comments"></label>'+
+     '<div class="row full"><button class="btn pri sm" id="v_save">+ Add version</button><button class="btn sm" id="v_cancel" style="display:none">Cancel edit</button></div></div></div>':'')+'</div>';
+  document.body.appendChild(bg);document.body.appendChild(d);
+  document.getElementById('dx').onclick=closeDrawer;
+  var done=function(msg){index();render();openTkcs(ma,hm);toast(msg)},editId=null;
+  var sv=document.getElementById('v_save');
+  if(sv)sv.onclick=function(){var o={id:editId,ma_da:ma,hang_muc:hm,phien_ban:document.getElementById('v_pb').value.trim(),ngay:document.getElementById('v_ngay').value,url:document.getElementById('v_url').value.trim(),ghi_chu:document.getElementById('v_gc').value.trim()};
+    if(!o.phien_ban||!o.url){toast('Enter version and link');return}sv.disabled=true;
+    api.tkcsVerSave(o).then(function(r){var L=S.data.TKCS_PB=S.data.TKCS_PB||[];if(editId){var x=L.filter(function(v){return v.id===editId})[0];Object.assign(x,r)}else L.push(r);done(editId?'Version updated':'Version '+r.phien_ban+' added')}).catch(function(e){sv.disabled=false;err(e)})};
+  d.querySelectorAll('[data-ved]').forEach(function(b){b.onclick=function(){var v=vs.filter(function(x){return x.id===b.dataset.ved})[0];editId=v.id;
+    document.getElementById('v_pb').value=v.phien_ban;document.getElementById('v_ngay').value=String(v.ngay||'').slice(0,10);document.getElementById('v_url').value=v.url;document.getElementById('v_gc').value=v.ghi_chu||'';
+    sv.textContent='Save changes';var c=document.getElementById('v_cancel');c.style.display='';c.onclick=function(){openTkcs(ma,hm)};document.getElementById('v_url').focus()}});
+  d.querySelectorAll('[data-vdel]').forEach(function(b){b.onclick=function(){if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Click again';return}
+    api.tkcsVerDelete(b.dataset.vdel).then(function(){S.data.TKCS_PB=S.data.TKCS_PB.filter(function(v){return v.id!==b.dataset.vdel});done('Version deleted')}).catch(err)}});
+}
+function bindTkcs(v){v.querySelectorAll('[data-tkv]').forEach(function(b){b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();var x=b.dataset.tkv.split('|');openTkcs(x[0],x[1])}});v.querySelectorAll('[data-tkc]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();var ma=b.dataset.tkc;
   b.disabled=true;b.textContent='Scanning…';
   api.tkcsCreate(ma).then(function(rows){S.data.TKCS=(S.data.TKCS||[]).filter(function(r){return r.ma_da!==ma}).concat(rows.filter(Boolean));index();render();toast('TKCS: '+tkCount(ma)+' item(s) with files')})
     .catch(function(e){b.disabled=false;b.textContent='Link folders';toast((e&&e.message)||String(e))})}})}
@@ -711,7 +754,7 @@ var DM_MAC_DINH={trang_thai_hm:['Chưa bắt đầu','Đang triển khai','Chờ
   giai_doan:['Quy hoạch','Concept','MKT','Thỏa thuận','BCNCKT/TKCS','CPXD','TKKT/BVTC','Thi công'],tinh_trang_so_lieu:['Nhập tay','Chờ rà','Đã rà'],vai_tro:['Trưởng','Duyệt','Nhập liệu','Xem'],luong:['UNI','RMH','LHS']};
 function useData(d){
   d.DanhMuc=d.DanhMuc||{};Object.keys(DM_MAC_DINH).forEach(function(k){if(!d.DanhMuc[k]||!d.DanhMuc[k].length)d.DanhMuc[k]=DM_MAC_DINH[k]});
-  ['DuAn','MocCDT','CongViec','BaoCaoTuan','DanhGiaTuan','MauHangMuc','LienKet','TKCS'].forEach(function(k){d[k]=unpack(d[k])});
+  ['DuAn','MocCDT','CongViec','BaoCaoTuan','DanhGiaTuan','MauHangMuc','LienKet','TKCS','TKCS_PB'].forEach(function(k){d[k]=unpack(d[k])});
   S.data=d;if(d.user)S.user=d.user;S.week=S.week||d.tuan_hien_tai;S.person=S.person||S.user.ten;S.oldLoaded=!d.so_ghi_chu_cu;
   index();
 }
@@ -778,7 +821,7 @@ function vProject(v){
     (p.ten_thuong_mai?'<div class="muted" style="font-size:13px">Tên thương mại: <b style="color:var(--ink)">'+esc(p.ten_thuong_mai)+'</b></div>':'')+
     '<div class="row">'+(tagOf(p.ma)?'<span class="rag '+tagOf(p.ma)+'">Tag: '+TAG_EN[tagOf(p.ma)]+'</span>':'')+'<span class="st '+(p.trang_thai==='Đang chạy'?'run':'stop')+'">'+esc(p.trang_thai)+'</span><a class="more" id="pjHist">Lịch sử báo cáo tuần</a></div>'+
     '<div class="row" style="margin-top:4px">'+lkRow(p.ma)+(canLinkNew(p.ma)?'<button class="btn sm" id="pjLinks">'+((IX.links[p.ma]||[]).length?'Quản lý nút hồ sơ':'+ Nút hồ sơ')+'</button>':'')+'</div>'+
-    (tkCount(p.ma)||canLinkNew(p.ma)?'<div class="tkbox"><span class="tklbl">Basic design (TKCS)</span>'+tkRow(p.ma)+'</div>':'')+'</div>';
+    (tkCount(p.ma)||adm()?'<div class="tkbox"><span class="tklbl">Basic design (TKCS)</span>'+tkRow(p.ma)+'</div>':'')+'</div>';
   html+='</div></section>';
   // nhóm
   var groups=[],cur=null;
@@ -1269,7 +1312,7 @@ function vBoard(v){
           (main.length>4?'<a class="more" data-more="'+p.ma+'">+ '+(main.length-4)+' more notes</a>':'')+'</div>':'<div class="bempty">No update this week</div>')+
         (plans.length?'<div class="bplan"><b>Next week:</b> '+esc(short(plans.map(function(n){return n.noi_dung}).join(' · '),140))+'</div>':''))+
         ((IX.links[p.ma]||[]).length||canLinkNew(p.ma)?'<details class="bmore"><summary>Related documents ('+(IX.links[p.ma]||[]).length+')</summary>'+lkRow(p.ma)+(canLinkNew(p.ma)?'<a class="more" data-lk="'+p.ma+'">Manage links</a>':'')+'</details>':'')+
-        (tkCount(p.ma)||canLinkNew(p.ma)?'<details class="bmore"><summary>Basic design – TKCS ('+tkCount(p.ma)+')</summary>'+tkRow(p.ma)+'</details>':'')+
+        (tkCount(p.ma)||adm()?'<details class="bmore"><summary>Basic design – TKCS ('+tkCount(p.ma)+')</summary>'+tkRow(p.ma)+'</details>':'')+
         '<div class="bf"><span>'+(lw?'Updated: <b class="mono">'+dmy(lw)+'</b>':'No updates yet')+(Object.keys(who).length?' · '+esc(Object.keys(who).join(', ')):'')+'</span>'+
         (lw&&age>0?'<span class="st '+(age>=2?'wait':'')+'">'+age+(age>1?' weeks':' week')+' ago</span>':'')+
         (adm()?'<select class="btag" data-rg="'+p.ma+'" aria-label="Tag '+esc(p.ten)+'"><option value="">No tag</option>'+TAGS.map(function(x){return '<option value="'+x+'"'+(tg===x?' selected':'')+'>Tag: '+TAG_EN[x]+'</option>'}).join('')+'</select>':'')+
