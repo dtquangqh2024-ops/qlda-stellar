@@ -336,6 +336,7 @@ body:has(.qsend) .foot{padding-bottom:90px}
 .brag{padding:3px 6px;font-size:12px}
 .lkrow{display:flex;gap:6px;flex-wrap:wrap}
 .lk.tk{border-color:#0F766E;color:#0F766E}.lk.tk:hover{background:#0F766E;color:#fff}.lk.tk.off{border-style:dashed;border-color:var(--line,#c9d2de);color:var(--muted,#8a96a8);background:transparent;cursor:default}.lk.tk.off:hover{background:transparent;color:var(--muted,#8a96a8)}
+.lk.tk i{font-style:normal;font-size:9.5px;font-weight:800;background:#C0392B;color:#fff;border-radius:3px;padding:1px 4px;margin-right:5px}.lk.tk:hover i{background:#fff;color:#C0392B}
 .tkbox{margin-top:8px;display:flex;flex-direction:column;gap:5px}.tklbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7a90)}
 .lk{display:inline-flex;align-items:center;padding:4px 10px;border:1px solid var(--navy);border-radius:6px;color:var(--navy);font-size:12.5px;font-weight:600;text-decoration:none;background:var(--surface)}
 .lk:hover{background:var(--navy);color:#fff}
@@ -468,7 +469,7 @@ var api = LIVE ? {
   updateStaff:function(p){return call('api_updateStaff',S.token,p)}
 } : {
   updateStaff:function(p){var c=Object.assign({},p);delete c.ma;return Promise.resolve(c)},
-  tkcsCreate:function(ma){var p=IX.pj[ma];return Promise.resolve(TKCS_HM.map(function(h){return {ma_da:ma,hang_muc:h[0],ten_folder:h[0],url:'https://drive.google.com/drive/folders/demo-'+ma+'-'+h[0]}}))},
+  tkcsCreate:function(ma){var p=IX.pj[ma];return Promise.resolve(TKCS_HM.map(function(h){return {ma_da:ma,hang_muc:h[0],ten_folder:h[0],url:'https://drive.google.com/drive/folders/demo-'+ma+'-'+h[0],co_noi_dung:['kien_truc','ket_cau','pccc'].indexOf(h[0])>=0?'Có':'',loai_link:h[0]==='ket_cau'?'file':'folder'}}))},
   staffPhoto:function(ma){var p=(window.DEMO_STAFF||[]).filter(function(x){return x.ma===ma})[0];return Promise.resolve(p?(p.anh_lon||p.anh||''):'')},
   staff:function(){var l=JSON.parse(JSON.stringify(window.DEMO_STAFF||[]));if(!canReview())l.forEach(function(p){delete p.ngay_sinh});return Promise.resolve(l)},
   people:function(){return Promise.resolve(DEMO.NhanSu.filter(function(p){return p.kich_hoat==='Có'&&p.ten.charAt(0)!=='('}))},
@@ -609,14 +610,14 @@ var TKCS_HM=[['kien_truc','Architecture','Kiến trúc','Hồ sơ thiết kế k
   ['pccc','Fire (PCCC)','Phòng cháy chữa cháy','Thiết kế giải pháp và hệ thống PCCC'],
   ['htkt','Infrastructure','Hạ tầng kỹ thuật (HTKT)','Thiết kế hệ thống hạ tầng kỹ thuật chung của khu nhà ở'],
   ['xlnt','WWTP (XLNT)','Trạm xử lý nước thải','Thiết kế riêng cho trạm xử lý nước thải của dự án']];
-function tkCount(ma){var t=IX.tkcs[ma]||{};return TKCS_HM.filter(function(h){return t[h[0]]}).length}
-function tkRow(ma){var t=IX.tkcs[ma]||{},n=tkCount(ma);
-  return '<div class="lkrow tkrow">'+TKCS_HM.map(function(h){var r=t[h[0]],tip=h[2]+': '+h[3];
-    return r?'<a class="lk tk" href="'+esc(r.url)+'" target="_blank" rel="noopener" title="'+esc(tip)+'">'+esc(h[1])+'</a>':'<span class="lk tk off" title="'+esc(tip)+' — folder not linked yet">'+esc(h[1])+'</span>'}).join('')+
-    (n<TKCS_HM.length&&canLinkNew(ma)?'<button class="btn sm" data-tkc="'+ma+'">'+(n?'Link missing folders':'Link folders')+'</button>':'')+'</div>'}
+function tkCount(ma){var t=IX.tkcs[ma]||{};return TKCS_HM.filter(function(h){return t[h[0]]&&t[h[0]].co_noi_dung==='Có'}).length}
+function tkRow(ma){var t=IX.tkcs[ma]||{},n=tkCount(ma),linked=TKCS_HM.some(function(h){return t[h[0]]});
+  return '<div class="lkrow tkrow">'+TKCS_HM.filter(function(h){return t[h[0]]&&t[h[0]].co_noi_dung==='Có'}).map(function(h){
+    var r=t[h[0]],pdf=r.loai_link==='file';return '<a class="lk tk'+(pdf?' pdf':'')+'" href="'+esc(r.link_mo||r.url)+'" target="_blank" rel="noopener" title="'+esc(h[2]+': '+h[3]+(pdf?' — mở file':' — mở thư mục'))+'">'+(pdf?'<i>PDF</i>':'')+esc(h[1])+'</a>'}).join('')+
+    (canLinkNew(ma)?'<button class="btn sm" data-tkc="'+ma+'" title="Scan the project TKCS folders; only items that contain files are shown">'+(linked?'↻ Rescan':'Link folders')+'</button>':'')+'</div>'}
 function bindTkcs(v){v.querySelectorAll('[data-tkc]').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();ev.preventDefault();var ma=b.dataset.tkc;
-  b.disabled=true;b.textContent='Linking…';
-  api.tkcsCreate(ma).then(function(rows){S.data.TKCS=(S.data.TKCS||[]).filter(function(r){return r.ma_da!==ma}).concat(rows.filter(Boolean));index();render();toast('TKCS folders linked')})
+  b.disabled=true;b.textContent='Scanning…';
+  api.tkcsCreate(ma).then(function(rows){S.data.TKCS=(S.data.TKCS||[]).filter(function(r){return r.ma_da!==ma}).concat(rows.filter(Boolean));index();render();toast('TKCS: '+tkCount(ma)+' item(s) with files')})
     .catch(function(e){b.disabled=false;b.textContent='Link folders';toast((e&&e.message)||String(e))})}})}
 function lkRow(ma){var ls=IX.links[ma]||[];return ls.length?'<div class="lkrow">'+ls.map(function(l){return '<a class="lk" href="'+esc(l.url)+'" target="_blank" rel="noopener" title="'+esc(l.url)+'">'+esc(l.ten)+'</a>'}).join('')+'</div>':''}
 function canEdit(t){return S.user&&(canReview()?adm():t.nguoi_pt===S.user.ten)}
@@ -1268,7 +1269,7 @@ function vBoard(v){
           (main.length>4?'<a class="more" data-more="'+p.ma+'">+ '+(main.length-4)+' more notes</a>':'')+'</div>':'<div class="bempty">No update this week</div>')+
         (plans.length?'<div class="bplan"><b>Next week:</b> '+esc(short(plans.map(function(n){return n.noi_dung}).join(' · '),140))+'</div>':''))+
         ((IX.links[p.ma]||[]).length||canLinkNew(p.ma)?'<details class="bmore"><summary>Related documents ('+(IX.links[p.ma]||[]).length+')</summary>'+lkRow(p.ma)+(canLinkNew(p.ma)?'<a class="more" data-lk="'+p.ma+'">Manage links</a>':'')+'</details>':'')+
-        (tkCount(p.ma)||canLinkNew(p.ma)?'<details class="bmore"><summary>Basic design – TKCS ('+tkCount(p.ma)+'/'+TKCS_HM.length+')</summary>'+tkRow(p.ma)+'</details>':'')+
+        (tkCount(p.ma)||canLinkNew(p.ma)?'<details class="bmore"><summary>Basic design – TKCS ('+tkCount(p.ma)+')</summary>'+tkRow(p.ma)+'</details>':'')+
         '<div class="bf"><span>'+(lw?'Updated: <b class="mono">'+dmy(lw)+'</b>':'No updates yet')+(Object.keys(who).length?' · '+esc(Object.keys(who).join(', ')):'')+'</span>'+
         (lw&&age>0?'<span class="st '+(age>=2?'wait':'')+'">'+age+(age>1?' weeks':' week')+' ago</span>':'')+
         (adm()?'<select class="btag" data-rg="'+p.ma+'" aria-label="Tag '+esc(p.ten)+'"><option value="">No tag</option>'+TAGS.map(function(x){return '<option value="'+x+'"'+(tg===x?' selected':'')+'>Tag: '+TAG_EN[x]+'</option>'}).join('')+'</select>':'')+
