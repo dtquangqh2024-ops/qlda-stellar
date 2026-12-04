@@ -310,7 +310,9 @@ li.lf{padding-top:22px}
 .ocu.dep.ext{border-style:dashed;background:#F4F6F9}.udep.uextc{border-style:dashed;border-top:3px dashed var(--bc);background:#FAFBFC}
 .uext{border-top:1px dashed var(--line);padding-top:6px;margin-top:8px}
 .ulead.u2{margin-left:6px}.ubh .ulead:first-of-type{margin-left:auto}
-.ockn .occ{border-style:dashed;background:#FFFBF2}.oclead{display:flex;gap:8px;justify-content:center}.ocstack .ockn .occ{width:200px}
+.ockn .occ{border-style:dashed;background:#FFFBF2}
+.ocjoint{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:2px solid #B7C3D4;border-radius:14px;background:var(--sunk)}.ocjr{display:flex;gap:8px}
+.pchip .psub{display:block;font-size:11px;color:var(--muted)}.ugrid[hidden]{display:none}.oclead{display:flex;gap:8px;justify-content:center}.ocstack .ockn .occ{width:200px}
 .knr{display:grid;grid-template-columns:130px 1fr 1fr 1.2fr auto;gap:6px;margin-bottom:6px}.knr input,.knr select{min-width:0;font-size:12.5px}
 @media (max-width:640px){.knr{grid-template-columns:1fr 1fr}}
 .foot{text-align:center;font-size:12px;color:var(--muted);padding:18px 16px 28px;border-top:1px solid var(--line);margin-top:24px}
@@ -1415,6 +1417,9 @@ function pplIndex(list){
   list.forEach(function(p){p._team=size(p.ho_ten)});
   var rk=function(p){return ROLES.indexOf(p._role)};
   Object.keys(X.kids).forEach(function(k){X.kids[k].sort(function(a,b){return rk(a)-rk(b)||(b._team-a._team)||a.ho_ten.localeCompare(b.ho_ten,'vi')})});
+  /* Đồng phụ trách: cùng người quản lý, cùng vai trò trưởng, cùng Ban + Phòng → hiển thị ngang hàng */
+  X.co={};Object.keys(X.kids).forEach(function(m){var g={};X.kids[m].forEach(function(p){if(['Unit lead','Head of dept'].indexOf(p._role)<0)return;var k=p._role+'|'+(p.don_vi_1||'')+'|'+(p.don_vi_2||'');(g[k]=g[k]||[]).push(p)});
+    Object.keys(g).forEach(function(k){if(g[k].length>1)g[k].forEach(function(p){X.co[p.ho_ten]=g[k]})})});
   X.issues=pplIssues(X);
   return X}
 function pplIssues(X){var out=[],add=function(kind,p,msg){out.push({kind:kind,name:p.ho_ten,msg:msg})};
@@ -1429,20 +1434,21 @@ function pplIssues(X){var out=[],add=function(kind,p,msg){out.push({kind:kind,na
     if((X.kids[p.ho_ten]||[]).length>=3&&p._roleAuto&&p._role==='Discipline lead')add('Role to confirm',p,'Manages '+(X.kids[p.ho_ten]||[]).length+' people but title is "'+p.chuc_danh+'"');
   });
   X.bans.forEach(function(b){X.deps[b].forEach(function(d){var hs=X.list.filter(function(p){return (p.don_vi_2===d&&p._role==='Head of dept')||p._kn.some(function(k){return k.r==='Head of dept'&&k.u2===d})});
+    if(hs.length>1&&hs.every(function(h){return X.co[h.ho_ten]&&X.co[h.ho_ten].indexOf(hs[0])>=0}))return;
     if(hs.length!==1)out.push({kind:'Department head',name:'',dep:d,msg:d+': '+(hs.length?hs.length+' heads ('+hs.map(function(h){return h.ho_ten}).join(', ')+')':'no head of department')})})});
   return out}
 function given(n){var w=String(n||'').trim().split(/\s+/);return w[w.length-1]||''}
 function avatar(p,size){var col=S.ppl.banColor[p.don_vi_1]||'#6B7A90',c='av'+(size?' '+size:'');
   return p.anh?'<img class="'+c+'" src="'+esc(p.anh)+'" alt="">':'<span class="'+c+'" style="background:'+col+'">'+esc(given(p.ho_ten).charAt(0))+'</span>'}
 function knBadge(p){return (p._kn||[]).map(function(k){return '<em class="rb kn" title="Concurrent position: '+esc(knText(k))+'">+ '+esc(k.r==='Other'?(k.t||'Other'):k.r)+'</em>'}).join('')+(p._ext?'<em class="rb ext">'+(p._type==='Intern'?'Intern':'CTV')+'</em>':'')}
-function roleBadge(p){return knBadge(p)+['Director','Unit lead','Head of dept','Discipline lead'].indexOf(p._role)>=0?'<em class="rb r'+ROLES.indexOf(p._role)+'">'+esc(p._role)+'</em>':''}
+function roleBadge(p){return knBadge(p)+(['Director','Unit lead','Head of dept','Discipline lead'].indexOf(p._role)>=0?'<em class="rb r'+ROLES.indexOf(p._role)+'">'+esc(p._role)+'</em>':'')}
 function pplMatch(p){var f=S.pf||{},q=String(f.q||'').toLowerCase().trim();
   if(f.u1&&p.don_vi_1!==f.u1)return false;if(f.u2&&p.don_vi_2!==f.u2)return false;
   if(f.rl&&p._role!==f.rl&&!p._kn.some(function(k){return k.r===f.rl}))return false;if(f.ty&&p._type!==f.ty)return false;if(f.fd&&p._bm!==f.fd)return false;
   if(f.mg&&p._mgr!==f.mg&&p.ho_ten!==f.mg)return false;
   if(q&&(p.ho_ten+' '+p.chuc_danh+' '+p.email+' '+(p.ten_goi||'')).toLowerCase().indexOf(q)<0)return false;
   return true}
-function chip(p,anyF,drag,kn){return '<div class="pchip'+(p._ext?' ext':'')+(kn?' knc':'')+(anyF?(pplMatch(p)?' hit':' dim'):'')+'" data-pp="'+esc(p.ho_ten)+'"'+(drag?' draggable="true"':'')+'>'+avatar(p)+'<div><b>'+esc(p.ho_ten)+roleBadge(p)+'</b><span>'+esc(kn?'Concurrent: '+knText(kn):p.chuc_danh)+'</span></div></div>'}
+function chip(p,anyF,drag,kn,sub){return '<div class="pchip'+(p._ext?' ext':'')+(kn?' knc':'')+(anyF?(pplMatch(p)?' hit':' dim'):'')+'" data-pp="'+esc(p.ho_ten)+'"'+(drag?' draggable="true"':'')+'>'+avatar(p)+'<div><b>'+esc(p.ho_ten)+roleBadge(p)+'</b><span>'+esc(kn?'Concurrent: '+knText(kn):p.chuc_danh)+'</span>'+(sub?'<span class="psub">'+esc(sub)+'</span>':'')+'</div></div>'}
 /* Lưu thay đổi nhân sự + hoàn tác */
 function saveStaff(p,patch,msg){
   var before={};Object.keys(patch).forEach(function(k){before[k]=p[k]||''});
@@ -1504,21 +1510,26 @@ function vPeople(v){
     groups.forEach(function(b){
       var mem=L.filter(function(p){return p.don_vi_1===b});var mh=mem.filter(pplMatch);if(anyF&&!mh.length)return;
       var leads=mem.filter(function(p){return p._role==='Unit lead'||p._role==='Director'}).map(function(p){return {p:p}}).concat(L.filter(function(p){return p._kn.some(function(k){return k.r==='Unit lead'&&k.u1===b})}).map(function(p){return {p:p,kn:1}}));
-      if(!leads.length&&b){var lg=mem.filter(function(p){return !p._mgr||X.by[p._mgr].don_vi_1!==b}).sort(function(a,c){return c._team-a._team})[0];if(lg)leads=[{p:lg}]}
-      var col=X.banColor[b]||'#6B7A90',extB=b?mem.filter(function(p){return p._ext}):[],deps=(X.deps[b]||[]).filter(function(d){return mem.some(function(p){return p.don_vi_2===d&&extB.indexOf(p)<0})});if(mem.some(function(p){return !p.don_vi_2&&extB.indexOf(p)<0}))deps.push('');
-      html+='<section class="uban" style="--bc:'+col+'"><div class="ubh"><h2>'+esc(b||'Unit not recorded')+'</h2><span class="chip">'+mem.length+' people</span>'+(b?leads.map(function(x,i){return '<span class="ulead'+(i?' u2':'')+'" data-pp="'+esc(x.p.ho_ten)+'">'+avatar(x.p)+'<span><i>'+(x.kn?'Lead · concurrent':'Lead')+'</i>'+esc(x.p.ho_ten)+'</span></span>'}).join(''):'')+'</div><div class="ugrid">'+
+      if(!leads.length&&b){var cand=mem.filter(function(p){return ['Unit lead','Head of dept'].indexOf(p._role)>=0&&(!p._mgr||X.by[p._mgr].don_vi_1!==b)}).sort(function(a,c){return c._team-a._team});
+        if(cand[0])leads=[cand[0]].concat((X.co[cand[0].ho_ten]||[]).filter(function(x){return x!==cand[0]&&cand.indexOf(x)>=0})).map(function(p,i,a){return {p:p,co:a.length>1}})}
+      var col=X.banColor[b]||'#6B7A90',extB=b?mem.filter(function(p){return p._ext}):[],leadP=leads.map(function(x){return x.p});
+      /* Người không thuộc phòng nào (không phải trưởng Ban): hiện ngay trên thanh tên Ban, không tạo cột riêng */
+      var topM=b?mem.filter(function(p){return !p.don_vi_2&&extB.indexOf(p)<0&&leadP.indexOf(p)<0}):[];
+      var deps=(X.deps[b]||[]).filter(function(d){return mem.some(function(p){return p.don_vi_2===d&&extB.indexOf(p)<0})});if(!b)deps=[''];
+      var lab=function(x){return x.p._role==='Director'?'Director':x.kn?'Lead · concurrent':x.co?'Co-lead':'Lead'};
+      html+='<section class="uban" style="--bc:'+col+'"><div class="ubh"><h2>'+esc(b||'Unit not recorded')+'</h2><span class="chip">'+mem.length+' people</span>'+(b?leads.map(function(x){return {p:x.p,t:lab(x)}}).concat(topM.map(function(p){return {p:p,t:p._role}})).map(function(x,i){return '<span class="ulead'+(i?' u2':'')+'" data-pp="'+esc(x.p.ho_ten)+'">'+avatar(x.p)+'<span><i>'+esc(x.t)+'</i>'+esc(x.p.ho_ten)+'</span></span>'}).join(''):'')+'</div>'+(deps.length||(extB.length&&!f.u2)?'<div class="ugrid">':'<div class="ugrid" hidden>')+
         deps.filter(function(d){return !f.u2||d===f.u2}).map(function(d){
           var ps=mem.filter(function(p){return (p.don_vi_2||'')===d&&extB.indexOf(p)<0});
           var heads=ps.filter(function(p){return ['Head of dept','Unit lead','Director'].indexOf(p._role)>=0}),ext=ps.filter(function(p){return p._ext&&heads.indexOf(p)<0}),rest=ps.filter(function(p){return heads.indexOf(p)<0&&!p._ext});
           var knh=d?L.filter(function(p){return p._kn.some(function(k){return (k.r==='Head of dept'||k.r==='Deputy head')&&k.u2===d})}):[];
           var by={};rest.forEach(function(p){(by[p._bm]=by[p._bm]||[]).push(p)});
           var bms=DISC.filter(function(x){return by[x]});
-          return '<div class="udep" data-drop-b="'+esc(b)+'" data-drop-d="'+esc(d)+'"><div class="udh"><b>'+esc(d||'Unit staff (no department)')+'</b><span class="chip">'+ps.length+'</span></div>'+
+          return '<div class="udep" data-drop-b="'+esc(b)+'" data-drop-d="'+esc(d)+'"><div class="udh"><b>'+esc(d||'No unit recorded')+'</b><span class="chip">'+ps.length+'</span></div>'+
             '<div class="ubar">'+bms.map(function(x){return '<i style="flex:'+by[x].length+';background:'+DISC_COLOR[x]+'" title="'+esc(x)+': '+by[x].length+'"></i>'}).join('')+'</div>'+
             (heads.length||knh.length?'<div class="uhead">'+heads.map(function(p){return chip(p,anyF,ED)}).join('')+knh.map(function(p){return chip(p,anyF,false,p._kn.filter(function(k){return k.u2===d})[0])}).join('')+'</div>':(d&&b?'<div class="unohead">No head of department</div>':''))+
             bms.map(function(x){return '<div class="ubm"><span class="dtag" style="--dc:'+DISC_COLOR[x]+'">'+esc(x)+' · '+by[x].length+'</span>'+by[x].sort(function(a,c){return ROLES.indexOf(a._role)-ROLES.indexOf(c._role)||LEVELS.indexOf(a._lv)-LEVELS.indexOf(c._lv)}).map(function(p){return chip(p,anyF,ED)}).join('')+'</div>'}).join('')+
             (ext.length?'<div class="ubm uext"><span class="dtag" style="--dc:#6B7A90">Collaborators & interns · '+ext.length+'</span>'+ext.map(function(p){return chip(p,anyF,ED)}).join('')+'</div>':'')+'</div>'}).join('')+
-        (extB.length&&!f.u2?'<div class="udep uextc"><div class="udh"><b>Collaborators & interns</b><span class="chip">'+extB.length+'</span></div>'+extB.sort(function(a,c){return TYPES.indexOf(a._type)-TYPES.indexOf(c._type)}).map(function(p){return chip(p,anyF,ED)+'<div class="muted" style="font-size:11px;margin:-4px 0 4px 44px">'+esc(p.don_vi_2||'No department')+'</div>'}).join('')+'</div>':'')+
+        (extB.length&&!f.u2?'<div class="udep uextc"><div class="udh"><b>Collaborators & interns</b><span class="chip">'+extB.length+'</span></div>'+extB.sort(function(a,c){return TYPES.indexOf(a._type)-TYPES.indexOf(c._type)}).map(function(p){return chip(p,anyF,ED,null,p.don_vi_2||'No department')}).join('')+'</div>':'')+
         '</div></section>';
     });
   }
@@ -1630,20 +1641,31 @@ function openPerson(name){
 }
 
 /* Sơ đồ tổ chức dạng cây từ trên xuống */
-function ocCard(p,X,anyF,ED,open){
+function ocCard(p,X,anyF,ED,open,noTg){
   var ks=X.kids[p.ho_ten]||[];
   return '<div class="occ'+(p._ext?' ext':'')+(anyF?(pplMatch(p)?' hit':' dim'):'')+'" data-pp="'+esc(p.ho_ten)+'" data-drop-mgr="'+esc(p.ho_ten)+'"'+(ED?' draggable="true"':'')+' style="--bc:'+(X.banColor[p.don_vi_1]||'#6B7A90')+'">'+
     avatar(p,'oc')+'<b>'+esc(p.ho_ten)+'</b><span class="ocr">'+esc(p.chuc_danh)+'</span>'+roleBadge(p)+
     '<div class="occf">'+(ED&&p._mgr&&X.by[p._mgr]._mgr?'<button class="oup" data-up="'+esc(p.ho_ten)+'" title="Move up one level">↑</button>':'')+
-    (ks.length?'<button class="octg" data-ctg="'+esc(p.ho_ten)+'" data-open="'+(open?1:0)+'">'+(open?'−':'+')+' '+p._team+'</button>':'')+'</div></div>'}
+    (ks.length&&!noTg?'<button class="octg" data-ctg="'+esc(p.ho_ten)+'" data-open="'+(open?1:0)+'">'+(open?'−':'+')+' '+p._team+'</button>':'')+'</div></div>'}
 function ocBranch(p,X,anyF,ED){
   var ks=X.kids[p.ho_ten]||[],open=S.cOpen[p.ho_ten]!==undefined?S.cOpen[p.ho_ten]:true;
   var h='<li>'+ocCard(p,X,anyF,ED,open);
-  if(ks.length&&open){
-    var leaves=ks.filter(function(k){return !(X.kids[k.ho_ten]||[]).length}),br=ks.filter(function(k){return (X.kids[k.ho_ten]||[]).length});
-    h+='<ul>'+(leaves.length?'<li class="lf"><div class="ocstack">'+leaves.map(function(k){return ocCard(k,X,anyF,ED,false)}).join('')+'</div></li>':'')+
-      br.map(function(k){return ocBranch(k,X,anyF,ED)}).join('')+'</ul>';
-  }
+  if(ks.length&&open)h+=ocKids(ks,X,anyF,ED);
+  return h+'</li>'}
+function ocKids(ks,X,anyF,ED){
+  var seen={},items=[],hasK=function(it){return (Array.isArray(it)?it:[it]).some(function(x){return (X.kids[x.ho_ten]||[]).length})};
+  ks.forEach(function(k){if(seen[k.ho_ten])return;var g=X.co[k.ho_ten];
+    if(g&&g.every(function(x){return ks.indexOf(x)>=0})){g.forEach(function(x){seen[x.ho_ten]=1});items.push(g)}else{seen[k.ho_ten]=1;items.push(k)}});
+  var leaves=items.filter(function(it){return !Array.isArray(it)&&!hasK(it)}),br=items.filter(function(it){return Array.isArray(it)||hasK(it)});
+  return '<ul>'+(leaves.length?'<li class="lf"><div class="ocstack">'+leaves.map(function(k){return ocCard(k,X,anyF,ED,false)}).join('')+'</div></li>':'')+
+    br.map(function(it){return Array.isArray(it)?ocJoint(it,X,anyF,ED):ocBranch(it,X,anyF,ED)}).join('')+'</ul>'}
+function ocJoint(g,X,anyF,ED){
+  var key=g.map(function(p){return p.ho_ten}).join(' + '),ks=[];g.forEach(function(p){ks=ks.concat(X.kids[p.ho_ten]||[])});
+  ks.sort(function(a,b){return ROLES.indexOf(a._role)-ROLES.indexOf(b._role)||(b._team-a._team)||a.ho_ten.localeCompare(b.ho_ten,'vi')});
+  var open=S.cOpen[key]!==undefined?S.cOpen[key]:true,team=g.reduce(function(s,p){return s+p._team},0);
+  var h='<li><div class="ocjoint" title="Co-leads: '+esc(key)+'"><div class="ocjr">'+g.map(function(p){return ocCard(p,X,anyF,ED,false,true)}).join('')+'</div>'+
+    (ks.length?'<button class="octg" data-ctg="'+esc(key)+'" data-open="'+(open?1:0)+'">'+(open?'−':'+')+' '+team+'</button>':'')+'</div>';
+  if(ks.length&&open)h+=ocKids(ks,X,anyF,ED);
   return h+'</li>'}
 function ocUnits(X,anyF,ED,f){
   var L=X.list,bans=(f.u1?[f.u1]:X.bans);
@@ -1659,7 +1681,8 @@ function ocUnits(X,anyF,ED,f){
         var ps=mem.filter(function(p){return (p.don_vi_2||'')===d&&p!==lead&&!p._ext}).sort(function(a,c){return (a._ext-c._ext)||ROLES.indexOf(a._role)-ROLES.indexOf(c._role)||DISC.indexOf(a._bm)-DISC.indexOf(c._bm)});
         var kh=d?L.filter(function(p){return p._kn.some(function(k){return (k.r==='Head of dept'||k.r==='Deputy head')&&k.u2===d})}):[];
         if(!ps.length)return '';
-        return '<li>'+box(d||'Unit staff (no department)',ps.length,col,'dep')+'<div class="ocstack">'+kh.map(function(p){return '<div class="ockn">'+ocCard(p,X,anyF,false,false)+'</div>'}).join('')+ps.map(function(p){return ocCard(p,X,anyF,ED,false)}).join('')+'</div></li>'}).join('')+
+        if(!d)return '<li class="lf"><div class="ocstack">'+ps.map(function(p){return ocCard(p,X,anyF,ED,false)}).join('')+'</div></li>';
+        return '<li>'+box(d,ps.length,col,'dep')+'<div class="ocstack">'+kh.map(function(p){return '<div class="ockn">'+ocCard(p,X,anyF,false,false)+'</div>'}).join('')+ps.map(function(p){return ocCard(p,X,anyF,ED,false)}).join('')+'</div></li>'}).join('')+
       (extM.length&&!f.u2?'<li>'+box('Collaborators & interns',extM.length,col,'dep ext')+'<div class="ocstack">'+extM.sort(function(a,c){return TYPES.indexOf(a._type)-TYPES.indexOf(c._type)}).map(function(p){return ocCard(p,X,anyF,ED,false)}).join('')+'</div></li>':'')+'</ul></li>';
   });
   var none=L.filter(function(p){return !p.don_vi_1&&p!==root});
@@ -1667,7 +1690,7 @@ function ocUnits(X,anyF,ED,f){
   return h+'</ul></li></ul>'}
 function chartHtml(X,anyF,ED,f){
   S.cOpen=S.cOpen||{};var mode=f.cm||'lines';
-  var body=mode==='units'?ocUnits(X,anyF,ED,f):'<ul class="oc">'+(X.kids['']||[]).map(function(r){return ocBranch(r,X,anyF,ED)}).join('')+'</ul>';
+  var body=mode==='units'?ocUnits(X,anyF,ED,f):ocKids(X.kids['']||[],X,anyF,ED).replace(/^<ul>/,'<ul class="oc">');
   return '<section class="panel ocwrap"><div class="hd"><div class="seg" id="cm">'+[['lines','Reporting lines'],['units','By unit']].map(function(x){return '<button data-m="'+x[0]+'" class="'+(mode===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div><span class="sp"></span>'+
     '<div class="seg"><button id="czo" title="Zoom out">−</button><button id="czf">Fit</button><button id="czi" title="Zoom in">+</button></div>'+(mode==='lines'?'<button class="btn sm" id="cAll">Expand all</button>':'')+'<button class="btn sm" id="cPrint">Print / PDF</button></div>'+
     '<div class="ocscroll" id="ocs"><div class="ocz" id="ocz">'+body+'</div></div></section>'+
