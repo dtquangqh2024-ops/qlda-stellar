@@ -421,6 +421,23 @@ table tr.tg-Xám>td:first-child{box-shadow:inset 4px 0 0 var(--idle)}
 .lightbox figcaption{color:#fff;font-weight:600;font-size:15px;text-align:center}.lightbox figcaption span{font-weight:400;opacity:.8}
 .lb-x{position:absolute;top:14px;right:18px;background:none;border:0;color:#fff;font-size:34px;line-height:1;cursor:pointer}
 @keyframes lbIn{from{opacity:0}to{opacity:1}}
+nav.tabs a .tabn{font-style:normal;display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#E5484D;color:#fff;font-size:11px;font-weight:700;text-align:center;margin-left:6px;padding:0 5px}
+.ddlist{display:flex;flex-direction:column;gap:10px}
+.ddcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
+.ddcard.act{border-color:#F5A623;box-shadow:0 0 0 2px rgba(245,166,35,.18)}
+.ddt{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ddt b{font-size:15px}
+.ddmeta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:4px 0}.ddmeta b{color:var(--ink);font-weight:600}
+.ddsteps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dds{display:flex;gap:6px;align-items:center;font-size:11.5px;padding:4px 10px 4px 4px;border-radius:20px;background:var(--sunk);color:var(--muted)}
+.dds i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);font-weight:700;font-size:11px}
+.dds span b{display:block;color:var(--ink);font-size:11px}
+.dds.done{background:var(--good-soft)}.dds.done i{background:var(--good);color:#fff;border-color:var(--good)}
+.dds.cur{background:var(--warn-soft)}.dds.cur i{background:#F5A623;color:#fff;border-color:#F5A623}
+.dds.rej{background:#FDECEC}.dds.rej i{background:#E5484D;color:#fff;border-color:#E5484D}
+.ddbtn{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:130px}
+.ddask{grid-column:1/-1;display:flex;gap:6px}.ddask[hidden]{display:none}.ddask input{flex:1}
+.st.bad{background:#FDECEC;color:#C62828}
+@media(max-width:700px){.ddcard{grid-template-columns:1fr}.ddbtn{flex-direction:row;flex-wrap:wrap}}
 </style>
 
 <div id="root"><div class="loading">Loading…</div></div>
@@ -467,6 +484,8 @@ var api = LIVE ? {
   linkSave:function(l){return call('api_linkSave',S.token,l)},
   linkDelete:function(id){return call('api_linkDelete',S.token,id)},
   tkcsCreate:function(ma){return call('api_tkcsCreate',S.token,ma)},
+  stampSave:function(p){return call('api_stampSave',S.token,p)},
+  stampAct:function(id,a,n){return call('api_stampAct',S.token,id,a,n)},
   tkcsVerSave:function(o){return call('api_tkcsVerSave',S.token,o)},
   tkcsVerDelete:function(id){return call('api_tkcsVerDelete',S.token,id)},
   linkOrder:function(ma,ids){return call('api_linkOrder',S.token,ma,ids)},
@@ -477,9 +496,13 @@ var api = LIVE ? {
   updateStaff:function(p){var c=Object.assign({},p);delete c.ma;return Promise.resolve(c)},
   tkcsVerSave:function(o){var r=Object.assign({},o,{id:o.id||'V'+Date.now(),nguoi_tao:S.user.ten,thoi_diem:new Date().toISOString()});return Promise.resolve(r)},
   tkcsVerDelete:function(){return Promise.resolve(true)},
+  stampSave:function(p){var c=ddCfg(),t=new Date().toISOString().slice(0,19),L=S.data.DongDau=S.data.DongDau||[],o=p.id?L.filter(function(x){return x.id===p.id})[0]:{id:'DD'+Date.now(),nguoi_tao:S.user.ten,tg_tao:t},a1=c.b1.indexOf(S.user.ten)>=0;
+    o=Object.assign({},o,p,{id:o.id,trang_thai:a1?'Chờ Mr Quang duyệt':'Chờ CNDA duyệt',b1_nguoi:a1?S.user.ten:'',b1_tg:a1?t:'',b2_nguoi:'',b2_tg:'',b3_nguoi:'',b3_tg:'',b3_ghi_chu:'',ly_do:''});return Promise.resolve(o)},
+  stampAct:function(id,a,n){var o=Object.assign({},(S.data.DongDau||[]).filter(function(x){return x.id===id})[0]),k=DD_ST.indexOf(o.trang_thai),t=new Date().toISOString().slice(0,19);
+    if(a==='huy'){o.trang_thai='Đã hủy';o.ly_do=n||'Người tạo hủy'}else if(a==='tuchoi'){o.trang_thai='Từ chối';o.ly_do=S.user.ten+': '+n}else{o.trang_thai=DD_ST[k+1];o['b'+(k+1)+'_nguoi']=S.user.ten;o['b'+(k+1)+'_tg']=t;if(k===2&&n)o.b3_ghi_chu=n}return Promise.resolve(o)},
   tkcsCreate:function(ma){var p=IX.pj[ma];return Promise.resolve(TKCS_HM.map(function(h){return {ma_da:ma,hang_muc:h[0],ten_folder:h[0],url:'https://drive.google.com/drive/folders/demo-'+ma+'-'+h[0],co_noi_dung:['kien_truc','ket_cau','pccc'].indexOf(h[0])>=0?'Có':'',loai_link:h[0]==='ket_cau'?'file':'folder'}}))},
   staffPhoto:function(ma){var p=(window.DEMO_STAFF||[]).filter(function(x){return x.ma===ma})[0];return Promise.resolve(p?(p.anh_lon||p.anh||''):'')},
-  staff:function(){var l=JSON.parse(JSON.stringify(window.DEMO_STAFF||[]));if(!canReview())l.forEach(function(p){delete p.ngay_sinh});return Promise.resolve(l)},
+  staff:function(){var l=JSON.parse(JSON.stringify(window.DEMO_STAFF||[]));if(!canStaff())l.forEach(function(p){delete p.ngay_sinh});return Promise.resolve(l)},
   people:function(){return Promise.resolve(DEMO.NhanSu.filter(function(p){return p.kich_hoat==='Có'&&p.ten.charAt(0)!=='('}))},
   login:function(t){var p=DEMO.NhanSu.filter(function(x){return x.ten===t})[0];return Promise.resolve({token:'demo',ten:p.ten,vai_tro:p.vai_tro})},
   load:function(){var d=JSON.parse(JSON.stringify(DEMO));d.user=S.user;d.so_ghi_chu_cu=0;return Promise.resolve(d)},
@@ -610,6 +633,9 @@ function lastWeek(p){var l='';IX.notesByPj[p.ma].forEach(function(n){if(n.tuan<=
 function nextMoc(p){var m=(IX.moc[p.ma]||[]).filter(function(x){return x.ngay_cdt&&x.ngay_cdt>=S.week}).sort(function(a,b){return a.ngay_cdt<b.ngay_cdt?-1:1});return m[0]}
 function canReview(){return S.user&&(S.user.vai_tro==='Trưởng'||S.user.vai_tro==='Duyệt')}
 function adm(){return canReview()&&!!S.edit}
+function canHR(){return !!(S.user&&S.user.vai_tro==='Nhân sự')}
+function canStaff(){return canReview()||canHR()}
+function pplAdm(){return canStaff()&&!!S.edit}
 function canLinkNew(ma){return S.user&&(canReview()?adm():(IX.tasksBy[ma]||[]).some(function(t){return t.nguoi_pt===S.user.ten}))}
 function canLinkEdit(l){return S.user&&(canReview()?adm():l.nguoi_tao===S.user.ten)}
 function canNote(n){return S.user&&(canReview()?adm():n.nguoi_nhap===S.user.ten)}
@@ -682,14 +708,14 @@ var STT_EN={'Tạm dừng':'On hold','Chuẩn bị':'Preparing','Kết thúc':'C
 function pjName(ma){var p=IX.pj[ma];return p?p.ten:ma}
 
 /* ================= KHUNG ================= */
-var VIEWS=[['tong-quan','Overview'],['bao-cao-tuan','Weekly Report'],['bao-cao','Submit Report'],['du-an','Projects'],['nhan-su','People'],['tra-cuu','Search']];
-var ROLE_EN={'Trưởng':'Lead','Duyệt':'Reviewer','Nhập liệu':'Member','Xem':'Viewer'};
+var VIEWS=[['tong-quan','Overview'],['bao-cao-tuan','Weekly Report'],['bao-cao','Submit Report'],['du-an','Projects'],['dong-dau','Stamping'],['nhan-su','People'],['tra-cuu','Search']];
+var ROLE_EN={'Trưởng':'Lead','Duyệt':'Reviewer','Nhập liệu':'Member','Xem':'Viewer','Nhân sự':'HR'};
 function shell(){
   var w=S.week;
   return '<header class="top"><div class="wrap bar">'+
     '<div class="brand">'+logoHtml()+'<b>'+esc(APP_NAME)+'</b><span>Internal report · Pristie · RMH · LHS</span></div>'+
-    '<div class="user"><span class="chip" id="sync" hidden></span>'+(canReview()?'<button class="btn sm'+(S.edit?' on':'')+'" id="editAll" title="Show edit controls on every screen">'+(S.edit?'✓ Editing':'✎ Edit')+'</button>':'')+'<span class="chip">'+esc(S.user.ten)+' · '+esc(ROLE_EN[S.user.vai_tro]||S.user.vai_tro)+'</span><button class="btn sm" id="logout">Switch user</button></div>'+
-    '</div><div class="wrap"><nav class="tabs">'+VIEWS.map(function(v){return '<a data-v="'+v[0]+'" class="'+(S.view===v[0]?'on':'')+'">'+v[1]+'</a>'}).join('')+'</nav></div></header>'+
+    '<div class="user"><span class="chip" id="sync" hidden></span>'+(canReview()||(canHR()&&S.view==='nhan-su')?'<button class="btn sm'+(S.edit?' on':'')+'" id="editAll" title="Show edit controls on every screen">'+(S.edit?'✓ Editing':'✎ Edit')+'</button>':'')+'<span class="chip">'+esc(S.user.ten)+' · '+esc(ROLE_EN[S.user.vai_tro]||S.user.vai_tro)+'</span><button class="btn sm" id="logout">Switch user</button></div>'+
+    '</div><div class="wrap"><nav class="tabs">'+VIEWS.map(function(v){var n=v[0]==='dong-dau'?ddMine().length:0;return '<a data-v="'+v[0]+'" class="'+(S.view===v[0]?'on':'')+'">'+v[1]+(n?'<i class="tabn">'+n+'</i>':'')+'</a>'}).join('')+'</nav></div></header>'+
     (LIVE?'':'<div class="demo"><div class="wrap">Bản xem thử với dữ liệu từ 3 file Excel (đến tuần 02/11/2026). Thay đổi chỉ lưu tạm trên trình duyệt này, tải lại trang là mất.</div></div>')+
     '<main class="wrap" id="view"></main>';
 }
@@ -699,7 +725,7 @@ function render(){
   if(!S.data){document.getElementById('root').innerHTML='<div class="loading">Loading…</div>';return}
   document.getElementById('root').innerHTML=shell();
   var v=document.getElementById('view');
-  ({'tong-quan':vOverview,'bao-cao-tuan':vBoard,'du-an':vProject,'bao-cao':vMine,'nhan-su':vPeople,'tra-cuu':vSearch}[S.view]||vOverview)(v);
+  ({'tong-quan':vOverview,'bao-cao-tuan':vBoard,'du-an':vProject,'bao-cao':vMine,'nhan-su':vPeople,'dong-dau':vStamp,'tra-cuu':vSearch}[S.view]||vOverview)(v);
   bindShell();
   if(S.drawer)openTask(S.drawer,true);
 }
@@ -753,10 +779,10 @@ function unpack(t){if(!t||!t.cols)return t||[];return t.rows.map(function(r){var
 var DM_MAC_DINH={trang_thai_hm:['Chưa bắt đầu','Đang triển khai','Chờ CĐT/phòng ban','Chờ thẩm tra/thẩm định','Hoàn thành','Tạm dừng','Không thực hiện'],
   trang_thai_da:['Đang chạy','Tạm dừng','Chuẩn bị','Kết thúc'],loai_bc:['Đã làm','KH tuần tới','Vướng mắc'],
   loai_vm:['Thanh toán','CĐT chưa chốt','TVTK/thầu phụ chậm','Thẩm tra/thẩm định','Pháp lý/quy hoạch','Khác'],rag:['Xanh','Vàng','Đỏ','Xám'],
-  giai_doan:['Quy hoạch','Concept','MKT','Thỏa thuận','BCNCKT/TKCS','CPXD','TKKT/BVTC','Thi công'],tinh_trang_so_lieu:['Nhập tay','Chờ rà','Đã rà'],vai_tro:['Trưởng','Duyệt','Nhập liệu','Xem'],luong:['UNI','RMH','LHS']};
+  giai_doan:['Quy hoạch','Concept','MKT','Thỏa thuận','BCNCKT/TKCS','CPXD','TKKT/BVTC','Thi công'],tinh_trang_so_lieu:['Nhập tay','Chờ rà','Đã rà'],vai_tro:['Trưởng','Duyệt','Nhập liệu','Xem','Nhân sự'],luong:['UNI','RMH','LHS']};
 function useData(d){
   d.DanhMuc=d.DanhMuc||{};Object.keys(DM_MAC_DINH).forEach(function(k){if(!d.DanhMuc[k]||!d.DanhMuc[k].length)d.DanhMuc[k]=DM_MAC_DINH[k]});
-  ['DuAn','MocCDT','CongViec','BaoCaoTuan','DanhGiaTuan','MauHangMuc','LienKet','TKCS','TKCS_PB'].forEach(function(k){d[k]=unpack(d[k])});
+  ['DuAn','MocCDT','CongViec','BaoCaoTuan','DanhGiaTuan','MauHangMuc','LienKet','TKCS','TKCS_PB','DongDau'].forEach(function(k){d[k]=unpack(d[k])});
   S.data=d;if(d.user)S.user=d.user;S.week=S.week||d.tuan_hien_tai;S.person=S.person||S.user.ten;S.oldLoaded=!d.so_ghi_chu_cu;
   index();
 }
@@ -989,6 +1015,80 @@ function openNewProject(){
 }
 
 /* ================= CHI TIẾT HẠNG MỤC ================= */
+/* ================= ĐÓNG DẤU ================= */
+var DD_ST=['Chờ CNDA duyệt','Chờ Mr Quang duyệt','Chờ đóng dấu','Đã đóng dấu','Từ chối','Đã hủy'];
+var DD_EN={'Chờ CNDA duyệt':'Waiting PM (CNDA)','Chờ Mr Quang duyệt':'Waiting Mr Quang','Chờ đóng dấu':'Waiting stamp','Đã đóng dấu':'Stamped','Từ chối':'Rejected','Đã hủy':'Cancelled'};
+var DD_STEP=['PM (CNDA)','Mr Quang','Stamp'];
+function ddCfg(){return (S.data&&S.data.DD_CFG)||{b1:['Tân','Huy Tùng'],b2:['Mr.Quang'],b3:['HCNS_Thảo','Quang Anh']}}
+function ddStep(o){var k=DD_ST.indexOf(o.trang_thai);return k>=0&&k<3?k:-1}
+function ddCanAct(o){var k=ddStep(o),c=ddCfg();return k>=0&&!!S.user&&[c.b1,c.b2,c.b3][k].indexOf(S.user.ten)>=0}
+function ddMine(){return ((S.data&&S.data.DongDau)||[]).filter(ddCanAct)}
+function ddStCls(st){return st==='Đã đóng dấu'?'ok':st==='Từ chối'?'bad':st==='Đã hủy'?'stop':'wait'}
+function ddTime(t){t=String(t||'');return t?dmy(t.slice(0,10))+(t.length>15?' '+t.slice(11,16):''):''}
+function vStamp(v){
+  var all=(S.data.DongDau||[]).slice().sort(function(a,b){return String(b.tg_tao).localeCompare(String(a.tg_tao))}),mine=all.filter(ddCanAct),me=S.user.ten,c=ddCfg();
+  if(!S.ddf)S.ddf=mine.length?'mine':'pending';
+  var F={mine:ddCanAct,own:function(o){return o.nguoi_tao===me},pending:function(o){return ddStep(o)>=0},done:function(o){return o.trang_thai==='Đã đóng dấu'},all:function(){return true}};
+  var list=all.filter(F[S.ddf]||F.all),cnt=function(k){return all.filter(F[k]).length};
+  var html='<div class="row" style="justify-content:space-between;align-items:center"><h1>Stamping requests</h1>'+(S.user.vai_tro!=='Xem'?'<button class="btn pri" id="ddNew">+ New request</button>':'')+'</div>'+
+    '<div class="muted" style="font-size:12px;margin:-6px 0 12px">Flow: requester → 1. PM approves ('+esc(c.b1.join(' / '))+') → 2. '+esc(c.b2.join(' / '))+' approves → 3. '+esc(c.b3.join(' / '))+' stamps and confirms.</div>'+
+    '<div class="filters" style="margin-bottom:12px"><div class="seg" id="ddf">'+[['mine','Needs my action'],['own','My requests'],['pending','In progress'],['done','Stamped'],['all','All']].map(function(x){return '<button data-f="'+x[0]+'" class="'+(S.ddf===x[0]?'on':'')+'">'+x[1]+' ('+cnt(x[0])+')</button>'}).join('')+'</div></div>';
+  html+=list.length?'<div class="ddlist">'+list.map(ddCard).join('')+'</div>':'<div class="panel"><div class="empty">'+(S.ddf==='mine'?'Nothing waiting for you.':'No requests.')+'</div></div>';
+  v.innerHTML=html;
+  var nb=document.getElementById('ddNew');if(nb)nb.onclick=function(){ddForm(null)};
+  v.querySelectorAll('#ddf button').forEach(function(b){b.onclick=function(){S.ddf=b.dataset.f;render()}});
+  v.querySelectorAll('[data-dda]').forEach(function(b){b.onclick=function(){
+    var id=b.dataset.id,a=b.dataset.dda,o=all.filter(function(x){return x.id===id})[0];
+    if(a==='sua')return ddForm(o);
+    var box=b.closest('.ddcard').querySelector('.ddask');
+    if(a==='tuchoi'||a==='huy'||(a==='duyet'&&ddStep(o)===2)){
+      box.hidden=false;box.innerHTML='<input type="text" class="ddnote" placeholder="'+(a==='tuchoi'?'Reason for rejecting (required)':a==='huy'?'Reason for cancelling (optional)':'Note, e.g. stamped 5 sets, handed to … (optional)')+'"><button class="btn pri sm ddok">'+(a==='tuchoi'?'Reject':a==='huy'?'Cancel request':'Confirm stamped')+'</button><button class="btn sm ddx">Back</button>';
+      var inp=box.querySelector('.ddnote'),ok=box.querySelector('.ddok');inp.focus();
+      box.querySelector('.ddx').onclick=function(){box.hidden=true};
+      ok.onclick=function(){if(a==='tuchoi'&&!inp.value.trim()){toast('Enter a reason');return}ok.disabled=true;ddDo(id,a,inp.value.trim())};
+      inp.onkeydown=function(e){if(e.key==='Enter')ok.click()};return;
+    }
+    b.disabled=true;ddDo(id,a,'');
+  }});
+}
+function ddDo(id,a,note){api.stampAct(id,a,note).then(function(r){var x=S.data.DongDau.filter(function(o){return o.id===id})[0];Object.assign(x,r);toast({duyet:r.trang_thai==='Đã đóng dấu'?'Marked as stamped':'Approved',tuchoi:'Rejected',huy:'Cancelled'}[a]);render()}).catch(function(e){err(e);render()})}
+function ddCard(o){
+  var k=DD_ST.indexOf(o.trang_thai),p=o.ma_da&&IX.pj[o.ma_da],me=S.user.ten,act=ddCanAct(o),rejAt=-1;
+  if(o.trang_thai==='Từ chối')rejAt=!o.b1_nguoi?0:!o.b2_nguoi?1:2;
+  var steps=[0,1,2].map(function(i){var n=o['b'+(i+1)+'_nguoi'],t=o['b'+(i+1)+'_tg'],cur=(i===k),rej=(i===rejAt);
+    return '<div class="dds'+(n?' done':cur?' cur':'')+(rej?' rej':'')+'"><i>'+(n?'✓':rej?'✗':i+1)+'</i><span><b>'+DD_STEP[i]+'</b>'+(n?esc(n)+' · '+ddTime(t):cur?'Waiting':rej?'Rejected':'—')+'</span></div>'}).join('');
+  var btn='';
+  if(act)btn+='<button class="btn pri sm" data-dda="duyet" data-id="'+o.id+'">'+(k===2?'✓ Stamped':'✓ Approve')+'</button><button class="btn sm" data-dda="tuchoi" data-id="'+o.id+'">✗ Reject</button>';
+  if(o.nguoi_tao===me&&(k===0||o.trang_thai==='Từ chối'||(k===1&&o.b1_nguoi===me)))btn+='<button class="btn sm" data-dda="sua" data-id="'+o.id+'">✎ '+(o.trang_thai==='Từ chối'?'Edit & resubmit':'Edit')+'</button>';
+  if((o.nguoi_tao===me||S.user.vai_tro==='Trưởng')&&(ddStep(o)>=0||o.trang_thai==='Từ chối'))btn+='<button class="btn sm" data-dda="huy" data-id="'+o.id+'">Cancel</button>';
+  return '<div class="ddcard'+(act?' act':'')+'"><div class="ddmain"><div class="ddt"><span class="mono">'+dmy(String(o.ngay).slice(0,10))+'</span><b>'+esc(o.ten_ho_so)+'</b><span class="st '+ddStCls(o.trang_thai)+'">'+esc(DD_EN[o.trang_thai]||o.trang_thai)+'</span></div>'+
+    '<div class="ddmeta">'+(p?'<span>Project: <b>'+esc(p.ten)+'</b></span>':'')+(o.so_luong?'<span>Qty: <b>'+esc(o.so_luong)+'</b></span>':'')+(o.noi_nhan?'<span>Send to: <b>'+esc(o.noi_nhan)+'</b></span>':'')+'<span>Requested by: <b>'+esc(o.nguoi_tao)+'</b> · '+ddTime(o.tg_tao)+'</span></div>'+
+    (o.ghi_chu?'<div class="muted" style="font-size:12px">'+esc(o.ghi_chu)+'</div>':'')+(o.b3_ghi_chu?'<div class="hint" style="background:var(--good-soft);margin:6px 0 0">Stamp note: '+esc(o.b3_ghi_chu)+'</div>':'')+
+    (o.ly_do&&(o.trang_thai==='Từ chối'||o.trang_thai==='Đã hủy')?'<div class="hint" style="margin:6px 0 0">'+esc(o.ly_do)+'</div>':'')+
+    '<div class="ddsteps">'+steps+'</div></div>'+(btn?'<div class="ddbtn">'+btn+'</div>':'')+'<div class="ddask" hidden></div></div>'}
+function ddForm(o){
+  closeDrawer();var e=o||{},today=iso(new Date()),c=ddCfg();
+  var bg=document.createElement('div');bg.className='drawer-bg';bg.id='drawerBg';bg.onclick=closeDrawer;
+  var d=document.createElement('aside');d.className='drawer';d.id='drawer';d.setAttribute('role','dialog');
+  var pjs=S.data.DuAn.slice().sort(lord);
+  d.innerHTML='<div class="dh"><div><div class="eyebrow">Stamping</div><h2 style="margin-top:4px">'+(o?'Edit request':'New stamping request')+'</h2></div><button class="btn sm x" id="dx">Close</button></div>'+
+    '<div class="db"><div class="form">'+
+    '<label>Date<input type="date" id="dd_ngay" value="'+esc(String(e.ngay||today).slice(0,10))+'"></label>'+
+    '<label>Quantity<input type="text" id="dd_sl" value="'+esc(e.so_luong||'')+'" placeholder="e.g. 05 sets / 02 originals"></label>'+
+    '<label class="full">Document to stamp *<textarea id="dd_ten" rows="2" placeholder="e.g. Official letter No. …, design dossier …">'+esc(e.ten_ho_so||'')+'</textarea></label>'+
+    '<label class="full">Project (optional)<select id="dd_da"><option value="">— Not linked to a project —</option>'+pjs.map(function(p){return '<option value="'+esc(p.ma)+'"'+(e.ma_da===p.ma?' selected':'')+'>'+esc(p.ten)+' ('+esc(lname(p.luong))+')</option>'}).join('')+'</select></label>'+
+    '<label class="full">Send to<input type="text" id="dd_nn" value="'+esc(e.noi_nhan||'')+'" placeholder="e.g. Investor RMH, Department of Construction …"></label>'+
+    '<label class="full">Note<input type="text" id="dd_gc" value="'+esc(e.ghi_chu||'')+'"></label>'+
+    '<div class="row full"><button class="btn pri" id="dd_save">'+(o?(o.trang_thai==='Từ chối'?'Save & resubmit':'Save'):'Send request')+'</button></div></div>'+
+    '<div class="muted" style="font-size:12px;margin-top:10px">After sending, the request goes to '+esc(c.b1.join(' / '))+' for step 1.'+(c.b1.indexOf(S.user.ten)>=0?' You are a PM, so your own request skips step 1.':'')+'</div></div>';
+  document.body.appendChild(bg);document.body.appendChild(d);
+  document.getElementById('dx').onclick=closeDrawer;document.getElementById('dd_ten').focus();
+  var sv=document.getElementById('dd_save');sv.onclick=function(){
+    var p={id:e.id||'',ngay:document.getElementById('dd_ngay').value,ten_ho_so:document.getElementById('dd_ten').value.trim(),ma_da:document.getElementById('dd_da').value,
+      so_luong:document.getElementById('dd_sl').value.trim(),noi_nhan:document.getElementById('dd_nn').value.trim(),ghi_chu:document.getElementById('dd_gc').value.trim()};
+    if(!p.ten_ho_so){toast('Enter the document to stamp');return}sv.disabled=true;
+    api.stampSave(p).then(function(r){var L=S.data.DongDau=S.data.DongDau||[],x=L.filter(function(z){return z.id===r.id})[0];if(x)Object.assign(x,r);else L.push(r);closeDrawer();S.ddf='own';toast(o?'Saved':'Request sent');render()}).catch(function(er){sv.disabled=false;err(er)})};
+}
 function closeDrawer(){S.drawer=null;['drawerBg','drawer'].forEach(function(i){var e=document.getElementById(i);if(e)e.remove()})}
 function openTask(id,keep){
   closeDrawer();S.drawer=id;
@@ -1426,11 +1526,11 @@ function pplIssues(X){var out=[],add=function(kind,p,msg){out.push({kind:kind,na
   X.list.forEach(function(p){
     var m=X.by[p._mgr];
     if(!p.don_vi_1)add('Missing unit',p,'No unit (Ban) recorded');
-    else if(!p.don_vi_2&&['Director','Unit lead'].indexOf(p._role)<0)add('Missing department',p,'In '+p.don_vi_1+' but no department');
+    else if(!p.don_vi_2&&['Director','Unit lead'].indexOf(p._role)<0&&(X.deps[p.don_vi_1]||[]).length)add('Missing department',p,'In '+p.don_vi_1+' but no department');
     if(p.quan_ly&&!X.by[p.quan_ly])add('Manager not in list',p,'Manager "'+p.quan_ly+'" is not in the staff list');
     if(!p.quan_ly&&p._role!=='Director')add('No manager',p,'No direct manager');
     if(m&&m.don_vi_1&&p.don_vi_1&&m.don_vi_1!==p.don_vi_1&&m._role!=='Director')add('Cross-unit line',p,'Unit '+p.don_vi_1+' but manager '+m.ho_ten+' is in '+m.don_vi_1);
-    else if(m&&m.don_vi_2&&p.don_vi_2&&m.don_vi_2!==p.don_vi_2&&['Director','Unit lead'].indexOf(m._role)<0)add('Cross-department line',p,p.don_vi_2+' → manager '+m.ho_ten+' ('+m.don_vi_2+'). Fine if this is a discipline (professional) line.');
+    else if(m&&m.don_vi_2&&p.don_vi_2&&m.don_vi_2!==p.don_vi_2&&['Director','Unit lead'].indexOf(m._role)<0&&!(m._mgr===''||(X.by[m._mgr]&&X.by[m._mgr].don_vi_1!==m.don_vi_1)))add('Cross-department line',p,p.don_vi_2+' → manager '+m.ho_ten+' ('+m.don_vi_2+'). Fine if this is a discipline (professional) line.');
     if((X.kids[p.ho_ten]||[]).length>=3&&p._roleAuto&&p._role==='Discipline lead')add('Role to confirm',p,'Manages '+(X.kids[p.ho_ten]||[]).length+' people but title is "'+p.chuc_danh+'"');
   });
   X.bans.forEach(function(b){X.deps[b].forEach(function(d){var hs=X.list.filter(function(p){return (p.don_vi_2===d&&p._role==='Head of dept')||p._kn.some(function(k){return k.r==='Head of dept'&&k.u2===d})});
@@ -1460,7 +1560,7 @@ function vPeople(v){
   if(!S.ppl){v.innerHTML='<div class="loading">Loading people…</div>';
     if(!S.pplLoading){S.pplLoading=true;api.staff().then(function(l){S.ppl=pplIndex(unpack(l)||[]);S.pplLoading=false;if(S.view==='nhan-su')render()}).catch(function(e){S.pplLoading=false;v.innerHTML='<div class="panel"><div class="empty">'+esc((e&&e.message)||e)+'</div></div>'})}
     return}
-  var X=S.ppl,f=S.pf=S.pf||{view:'units'},L=X.list,ED=adm();
+  var X=S.ppl,f=S.pf=S.pf||{view:'units'},L=X.list,ED=pplAdm();
   if(!L.length){v.innerHTML='<h1>People</h1><div class="panel"><div class="empty">No staff list yet. Add the <b>NhanVien</b> tab to the Google Sheet.</div></div>';return}
   var hits=L.filter(pplMatch),anyF=f.q||f.u1||f.u2||f.rl||f.fd||f.mg||f.ty;
   var opt=function(id,label,vals,cur){return '<label class="pf"><span>'+label+'</span><select id="'+id+'"><option value="">All</option>'+vals.map(function(x){return '<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>'}).join('')+'</select></label>'};
@@ -1480,7 +1580,7 @@ function vPeople(v){
       Object.keys(kinds).map(function(k){return '<div class="ck"><div class="ckh">'+esc(k)+' <span class="muted">'+kinds[k].length+'</span></div>'+kinds[k].map(function(i){return '<div class="cki"'+(i.name?' data-pp="'+esc(i.name)+'"':'')+'>'+(i.name?'<b>'+esc(i.name)+'</b> · ':'')+esc(i.msg)+'</div>'}).join('')+'</div>'}).join('')+'</div></details>';
   }
   if(f.view==='list'){
-    var ad=canReview();
+    var ad=canStaff();
     html+='<section class="panel"><div class="scroll"><table class="ptab"><thead><tr><th>Name</th><th>Role</th><th>Title</th><th>Discipline</th><th>Unit / Department</th><th>Manager</th><th>Email</th><th>Phone</th>'+(ad?'<th>Birthday</th>':'')+'</tr></thead><tbody>'+
       hits.map(function(p){return '<tr class="click" data-pp="'+esc(p.ho_ten)+'"><td><div class="pname">'+avatar(p)+'<b>'+esc(p.ho_ten)+'</b></div></td><td>'+esc(p._role)+'</td><td>'+esc(p.chuc_danh)+'</td><td><span class="dtag" style="--dc:'+DISC_COLOR[p._bm]+'">'+esc(p._bm)+'</span></td><td>'+esc(p.don_vi_1||'—')+(p.don_vi_2?'<div class="muted" style="font-size:12px">'+esc(p.don_vi_2)+'</div>':'')+'</td><td>'+esc(p.quan_ly)+'</td><td class="mono" style="font-size:12px">'+esc(p.email)+'</td><td class="mono" style="font-size:12px;white-space:nowrap">'+esc(p.sdt)+'</td>'+(ad?'<td class="mono" style="font-size:12px">'+(p.ngay_sinh?dmy(p.ngay_sinh):'')+'</td>':'')+'</tr>'}).join('')+
       '</tbody></table></div>'+(hits.length?'':'<div class="empty">No one matches these filters.</div>')+'</section>';
@@ -1581,7 +1681,7 @@ function showPhoto(p){
 }
 function openPerson(name){
   closeDrawer();
-  var X=S.ppl,p=X.by[name];if(!p)return;var ED=adm();
+  var X=S.ppl,p=X.by[name];if(!p)return;var ED=pplAdm();
   var chain=[],m=p._mgr,guard=0;while(m&&guard++<12){chain.unshift(X.by[m]);m=X.by[m]._mgr}
   var ks=X.kids[p.ho_ten]||[];
   var tasks=p.ten_goi&&S.data?S.data.CongViec.filter(function(t){return t.nguoi_pt===p.ten_goi&&t.cap!=='moc'&&t.cap!=='xoa'&&IX.pj[t.ma_da]}):[];
@@ -1709,7 +1809,7 @@ function bindChart(v,X){
   document.getElementById('cPrint').onclick=function(){window.print()};
   v.querySelectorAll('.octg').forEach(function(b){b.onclick=function(ev){ev.stopPropagation();S.cOpen[b.dataset.ctg]=b.dataset.open!=='1';render()}});
   /* kéo để cuộn ngang/dọc khi không ở chế độ sửa */
-  if(!adm()){var down=null;sc.onmousedown=function(e){if(e.target.closest('.occ,button'))return;down={x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:window.scrollY};sc.classList.add('pan')};
+  if(!pplAdm()){var down=null;sc.onmousedown=function(e){if(e.target.closest('.occ,button'))return;down={x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:window.scrollY};sc.classList.add('pan')};
     window.onmousemove=function(e){if(!down)return;sc.scrollLeft=down.l-(e.clientX-down.x);window.scrollTo(0,down.t-(e.clientY-down.y))};
     window.onmouseup=function(){down=null;sc.classList.remove('pan')}}
 }
