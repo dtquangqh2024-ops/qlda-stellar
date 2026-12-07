@@ -422,20 +422,29 @@ table tr.tg-Xám>td:first-child{box-shadow:inset 4px 0 0 var(--idle)}
 .lb-x{position:absolute;top:14px;right:18px;background:none;border:0;color:#fff;font-size:34px;line-height:1;cursor:pointer}
 @keyframes lbIn{from{opacity:0}to{opacity:1}}
 nav.tabs a .tabn{font-style:normal;display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#E5484D;color:#fff;font-size:11px;font-weight:700;text-align:center;margin-left:6px;padding:0 5px}
-.ddlist{display:flex;flex-direction:column;gap:10px}
-.ddcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
+.ddlist{display:flex;flex-direction:column;gap:6px}
+main.ddview{padding-top:10px;gap:8px}
+.ddhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ddhead h1{margin:0 6px 0 0;font-size:19px}.ddhead #ddNew{margin-left:auto}
+.ddflow{font-size:11.5px;color:var(--muted);margin:4px 0 8px}
+table.ddtab{font-size:12.5px;line-height:1.3}table.ddtab th,table.ddtab td{padding:5px 8px;vertical-align:top}
+table.ddtab td small{display:block;font-size:11px;color:var(--muted)}table.ddtab tr.act td{background:#FFF8EC}
+table.ddtab td.dddoc{min-width:220px;max-width:360px}table.ddtab td.ddst{white-space:nowrap;font-size:12px}
+table.ddtab td.ddst.done{color:var(--good)}table.ddtab td.ddst.cur{color:#B7791F;font-weight:600}table.ddtab td.ddst.rej{color:#C62828;font-weight:600}
+table.ddtab td.ddact{white-space:nowrap}table.ddtab td.ddact .btn{padding:3px 8px;margin:0 2px 2px 0}
+tr.ddaskrow td{background:var(--sunk)}table.ddtab td:nth-child(4),table.ddtab td:nth-child(1){white-space:nowrap}
+.ddcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;line-height:1.3}
 .ddcard.act{border-color:#F5A623;box-shadow:0 0 0 2px rgba(245,166,35,.18)}
-.ddpj{display:flex;gap:8px;align-items:center;margin-bottom:4px}.ddpj b{font-size:16px;color:var(--ink)}.ddpj.none{font-size:12px;color:var(--muted)}
+.ddpj{display:flex;gap:8px;align-items:center;margin-bottom:2px}.ddpj b{font-size:15px;color:var(--ink)}.ddpj.none{font-size:12px;color:var(--muted)}
 .ddt{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ddt b{font-size:15px}
-.ddmeta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:4px 0}.ddmeta b{color:var(--ink);font-weight:600}
-.ddsteps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.dds{display:flex;gap:6px;align-items:center;font-size:11.5px;padding:4px 10px 4px 4px;border-radius:20px;background:var(--sunk);color:var(--muted)}
-.dds i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);font-weight:700;font-size:11px}
+.ddmeta{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px;color:var(--muted);margin:2px 0}.ddmeta b{color:var(--ink);font-weight:600}
+.ddsteps{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.dds{display:flex;gap:5px;align-items:center;font-size:11px;padding:2px 8px 2px 2px;border-radius:20px;background:var(--sunk);color:var(--muted)}
+.dds i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);font-weight:700;font-size:11px}
 .dds span b{display:block;color:var(--ink);font-size:11px}
 .dds.done{background:var(--good-soft)}.dds.done i{background:var(--good);color:#fff;border-color:var(--good)}
 .dds.cur{background:var(--warn-soft)}.dds.cur i{background:#F5A623;color:#fff;border-color:#F5A623}
 .dds.rej{background:#FDECEC}.dds.rej i{background:#E5484D;color:#fff;border-color:#E5484D}
-.ddbtn{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:130px}
+.ddbtn{display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:120px}
 .ddask{grid-column:1/-1;display:flex;gap:6px}.ddask[hidden]{display:none}.ddask input{flex:1}
 .st.bad{background:#FDECEC;color:#C62828}
 @media(max-width:700px){.ddcard{grid-template-columns:1fr}.ddbtn{flex-direction:row;flex-wrap:wrap}}
@@ -1031,21 +1040,26 @@ function vStamp(v){
   if(!S.ddf)S.ddf=mine.length?'mine':'pending';
   var F={mine:ddCanAct,own:function(o){return o.nguoi_tao===me},pending:function(o){return ddStep(o)>=0},done:function(o){return o.trang_thai==='Đã đóng dấu'},all:function(){return true}};
   var list=all.filter(F[S.ddf]||F.all),cnt=function(k){return all.filter(F[k]).length};
-  var html='<div class="row" style="justify-content:space-between;align-items:center"><h1>Stamping requests</h1>'+(S.user.vai_tro!=='Xem'?'<button class="btn pri" id="ddNew">+ New request</button>':'')+'</div>'+
-    '<div class="muted" style="font-size:12px;margin:-6px 0 12px">Flow: requester → 1. PM approves ('+esc(c.b1.join(' / '))+') → 2. '+esc(c.b2.join(' / '))+' approves → 3. '+esc(c.b3.join(' / '))+' stamps and confirms.</div>'+
-    '<div class="filters" style="margin-bottom:12px"><div class="seg" id="ddf">'+[['mine','Needs my action'],['own','My requests'],['pending','In progress'],['done','Stamped'],['all','All']].map(function(x){return '<button data-f="'+x[0]+'" class="'+(S.ddf===x[0]?'on':'')+'">'+x[1]+' ('+cnt(x[0])+')</button>'}).join('')+'</div></div>';
-  html+=list.length?'<div class="ddlist">'+list.map(ddCard).join('')+'</div>':'<div class="panel"><div class="empty">'+(S.ddf==='mine'?'Nothing waiting for you.':'No requests.')+'</div></div>';
-  v.innerHTML=html;
+  if(!S.ddv)S.ddv=store('dd_view')||'table';
+  var html='<div class="ddhead"><h1>Stamping</h1><div class="seg" id="ddf">'+[['mine','Needs my action'],['own','My requests'],['pending','In progress'],['done','Stamped'],['all','All']].map(function(x){return '<button data-f="'+x[0]+'" class="'+(S.ddf===x[0]?'on':'')+'">'+x[1]+' ('+cnt(x[0])+')</button>'}).join('')+'</div>'+
+    '<div class="seg" id="ddv">'+[['table','Table'],['cards','Cards']].map(function(x){return '<button data-v="'+x[0]+'" class="'+(S.ddv===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'+
+    (S.user.vai_tro!=='Xem'?'<button class="btn pri sm" id="ddNew">+ New request</button>':'')+'</div>'+
+    '<div class="ddflow">1. PM: '+esc(c.b1.join(' / '))+' → 2. '+esc(c.b2.join(' / '))+' → 3. Stamp: '+esc(c.b3.join(' / '))+'</div>';
+  html+=!list.length?'<div class="panel"><div class="empty">'+(S.ddf==='mine'?'Nothing waiting for you.':'No requests.')+'</div></div>':
+    S.ddv==='cards'?'<div class="ddlist">'+list.map(ddCard).join('')+'</div>':ddTable(list);
+  v.classList.add('ddview');v.innerHTML='<div>'+html+'</div>';
+  v.querySelectorAll('#ddv button').forEach(function(b){b.onclick=function(){S.ddv=b.dataset.v;store('dd_view',S.ddv);render()}});
   var nb=document.getElementById('ddNew');if(nb)nb.onclick=function(){ddForm(null)};
   v.querySelectorAll('#ddf button').forEach(function(b){b.onclick=function(){S.ddf=b.dataset.f;render()}});
   v.querySelectorAll('[data-dda]').forEach(function(b){b.onclick=function(){
     var id=b.dataset.id,a=b.dataset.dda,o=all.filter(function(x){return x.id===id})[0];
     if(a==='sua')return ddForm(o);
-    var box=b.closest('.ddcard').querySelector('.ddask');
+    var card=b.closest('.ddcard'),tr=card?null:b.closest('tr'),box=card?card.querySelector('.ddask'):tr.nextElementSibling.querySelector('.ddask');
+    if(tr){tr.nextElementSibling.hidden=false;box.hidden=false}
     if(a==='tuchoi'||a==='huy'||(a==='duyet'&&ddStep(o)===2)){
       box.hidden=false;box.innerHTML='<input type="text" class="ddnote" placeholder="'+(a==='tuchoi'?'Reason for rejecting (required)':a==='huy'?'Reason for cancelling (optional)':'Note, e.g. stamped 5 sets, handed to … (optional)')+'"><button class="btn pri sm ddok">'+(a==='tuchoi'?'Reject':a==='huy'?'Cancel request':'Confirm stamped')+'</button><button class="btn sm ddx">Back</button>';
       var inp=box.querySelector('.ddnote'),ok=box.querySelector('.ddok');inp.focus();
-      box.querySelector('.ddx').onclick=function(){box.hidden=true};
+      box.querySelector('.ddx').onclick=function(){box.hidden=true;if(tr)tr.nextElementSibling.hidden=true};
       ok.onclick=function(){if(a==='tuchoi'&&!inp.value.trim()){toast('Enter a reason');return}ok.disabled=true;ddDo(id,a,inp.value.trim())};
       inp.onkeydown=function(e){if(e.key==='Enter')ok.click()};return;
     }
@@ -1053,15 +1067,26 @@ function vStamp(v){
   }});
 }
 function ddDo(id,a,note){api.stampAct(id,a,note).then(function(r){var x=S.data.DongDau.filter(function(o){return o.id===id})[0];Object.assign(x,r);toast({duyet:r.trang_thai==='Đã đóng dấu'?'Marked as stamped':'Approved',tuchoi:'Rejected',huy:'Cancelled'}[a]);render()}).catch(function(e){err(e);render()})}
+function ddBtns(o,sm){var k=DD_ST.indexOf(o.trang_thai),me=S.user.ten,b='';
+  if(ddCanAct(o))b+='<button class="btn pri sm" data-dda="duyet" data-id="'+o.id+'">'+(k===2?'✓ Stamped':'✓ Approve')+'</button><button class="btn sm" data-dda="tuchoi" data-id="'+o.id+'">✗ Reject</button>';
+  if(o.nguoi_tao===me&&(k===0||o.trang_thai==='Từ chối'||(k===1&&o.b1_nguoi===me)))b+='<button class="btn sm" data-dda="sua" data-id="'+o.id+'">✎ '+(o.trang_thai==='Từ chối'?(sm?'Resubmit':'Edit & resubmit'):'Edit')+'</button>';
+  if((o.nguoi_tao===me||S.user.vai_tro==='Trưởng')&&(ddStep(o)>=0||o.trang_thai==='Từ chối'))b+='<button class="btn sm" data-dda="huy" data-id="'+o.id+'" title="Cancel request">Cancel</button>';
+  return b}
+function ddTable(list){
+  var stepTd=function(o,i){var n=o['b'+(i+1)+'_nguoi'],k=DD_ST.indexOf(o.trang_thai),rejAt=o.trang_thai==='Từ chối'?(!o.b1_nguoi?0:!o.b2_nguoi?1:2):-1;
+    return '<td class="ddst'+(n?' done':i===k?' cur':i===rejAt?' rej':'')+'">'+(n?'✓ '+esc(n)+'<small>'+ddTime(o['b'+(i+1)+'_tg'])+'</small>':i===k?'Waiting':i===rejAt?'✗ Rejected':'—')+'</td>'};
+  return '<section class="panel"><div class="scroll"><table class="ddtab"><thead><tr><th>Date</th><th>Project</th><th>Document</th><th>Qty</th><th>Send to</th><th>Requested by</th><th>1 · PM</th><th>2 · Mr Quang</th><th>3 · Stamp</th><th>Status</th><th></th></tr></thead><tbody>'+
+    list.map(function(o){var p=o.ma_da&&IX.pj[o.ma_da],note=[o.ghi_chu,o.b3_ghi_chu&&'Stamp: '+o.b3_ghi_chu,(o.trang_thai==='Từ chối'||o.trang_thai==='Đã hủy')&&o.ly_do].filter(Boolean).join(' · ');
+      return '<tr class="'+(ddCanAct(o)?'act':'')+'"><td class="mono">'+dmy(String(o.ngay).slice(0,10))+'</td><td>'+(p?lchip(p.luong)+' <b>'+esc(p.ten)+'</b>':'<span class="muted">—</span>')+'</td>'+
+        '<td class="dddoc"><b>'+esc(o.ten_ho_so)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</td><td>'+esc(o.so_luong||'')+'</td><td>'+esc(o.noi_nhan||'')+'</td><td>'+esc(o.nguoi_tao)+'<small>'+ddTime(o.tg_tao)+'</small></td>'+
+        stepTd(o,0)+stepTd(o,1)+stepTd(o,2)+'<td><span class="st '+ddStCls(o.trang_thai)+'">'+esc(DD_EN[o.trang_thai]||o.trang_thai)+'</span></td><td class="ddact">'+ddBtns(o,1)+'</td></tr>'+
+        '<tr class="ddaskrow" hidden><td colspan="11"><div class="ddask" hidden></div></td></tr>'}).join('')+'</tbody></table></div></section>'}
 function ddCard(o){
   var k=DD_ST.indexOf(o.trang_thai),p=o.ma_da&&IX.pj[o.ma_da],me=S.user.ten,act=ddCanAct(o),rejAt=-1;
   if(o.trang_thai==='Từ chối')rejAt=!o.b1_nguoi?0:!o.b2_nguoi?1:2;
   var steps=[0,1,2].map(function(i){var n=o['b'+(i+1)+'_nguoi'],t=o['b'+(i+1)+'_tg'],cur=(i===k),rej=(i===rejAt);
     return '<div class="dds'+(n?' done':cur?' cur':'')+(rej?' rej':'')+'"><i>'+(n?'✓':rej?'✗':i+1)+'</i><span><b>'+DD_STEP[i]+'</b>'+(n?esc(n)+' · '+ddTime(t):cur?'Waiting':rej?'Rejected':'—')+'</span></div>'}).join('');
-  var btn='';
-  if(act)btn+='<button class="btn pri sm" data-dda="duyet" data-id="'+o.id+'">'+(k===2?'✓ Stamped':'✓ Approve')+'</button><button class="btn sm" data-dda="tuchoi" data-id="'+o.id+'">✗ Reject</button>';
-  if(o.nguoi_tao===me&&(k===0||o.trang_thai==='Từ chối'||(k===1&&o.b1_nguoi===me)))btn+='<button class="btn sm" data-dda="sua" data-id="'+o.id+'">✎ '+(o.trang_thai==='Từ chối'?'Edit & resubmit':'Edit')+'</button>';
-  if((o.nguoi_tao===me||S.user.vai_tro==='Trưởng')&&(ddStep(o)>=0||o.trang_thai==='Từ chối'))btn+='<button class="btn sm" data-dda="huy" data-id="'+o.id+'">Cancel</button>';
+  var btn=ddBtns(o);
   return '<div class="ddcard'+(act?' act':'')+'"><div class="ddmain">'+(p?'<div class="ddpj">'+lchip(p.luong)+'<b>'+esc(p.ten)+'</b></div>':'<div class="ddpj none">No project</div>')+'<div class="ddt"><span class="mono">'+dmy(String(o.ngay).slice(0,10))+'</span><b>'+esc(o.ten_ho_so)+'</b><span class="st '+ddStCls(o.trang_thai)+'">'+esc(DD_EN[o.trang_thai]||o.trang_thai)+'</span></div>'+
     '<div class="ddmeta">'+(o.so_luong?'<span>Qty: <b>'+esc(o.so_luong)+'</b></span>':'')+(o.noi_nhan?'<span>Send to: <b>'+esc(o.noi_nhan)+'</b></span>':'')+'<span>Requested by: <b>'+esc(o.nguoi_tao)+'</b> · '+ddTime(o.tg_tao)+'</span></div>'+
     (o.ghi_chu?'<div class="muted" style="font-size:12px">'+esc(o.ghi_chu)+'</div>':'')+(o.b3_ghi_chu?'<div class="hint" style="background:var(--good-soft);margin:6px 0 0">Stamp note: '+esc(o.b3_ghi_chu)+'</div>':'')+
