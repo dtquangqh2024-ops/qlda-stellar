@@ -425,6 +425,7 @@ nav.tabs a .tabn{font-style:normal;display:inline-block;min-width:18px;height:18
 .ddlist{display:flex;flex-direction:column;gap:10px}
 .ddcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
 .ddcard.act{border-color:#F5A623;box-shadow:0 0 0 2px rgba(245,166,35,.18)}
+.ddpj{display:flex;gap:8px;align-items:center;margin-bottom:4px}.ddpj b{font-size:16px;color:var(--ink)}.ddpj.none{font-size:12px;color:var(--muted)}
 .ddt{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.ddt b{font-size:15px}
 .ddmeta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:4px 0}.ddmeta b{color:var(--ink);font-weight:600}
 .ddsteps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -1061,8 +1062,8 @@ function ddCard(o){
   if(act)btn+='<button class="btn pri sm" data-dda="duyet" data-id="'+o.id+'">'+(k===2?'✓ Stamped':'✓ Approve')+'</button><button class="btn sm" data-dda="tuchoi" data-id="'+o.id+'">✗ Reject</button>';
   if(o.nguoi_tao===me&&(k===0||o.trang_thai==='Từ chối'||(k===1&&o.b1_nguoi===me)))btn+='<button class="btn sm" data-dda="sua" data-id="'+o.id+'">✎ '+(o.trang_thai==='Từ chối'?'Edit & resubmit':'Edit')+'</button>';
   if((o.nguoi_tao===me||S.user.vai_tro==='Trưởng')&&(ddStep(o)>=0||o.trang_thai==='Từ chối'))btn+='<button class="btn sm" data-dda="huy" data-id="'+o.id+'">Cancel</button>';
-  return '<div class="ddcard'+(act?' act':'')+'"><div class="ddmain"><div class="ddt"><span class="mono">'+dmy(String(o.ngay).slice(0,10))+'</span><b>'+esc(o.ten_ho_so)+'</b><span class="st '+ddStCls(o.trang_thai)+'">'+esc(DD_EN[o.trang_thai]||o.trang_thai)+'</span></div>'+
-    '<div class="ddmeta">'+(p?'<span>Project: <b>'+esc(p.ten)+'</b></span>':'')+(o.so_luong?'<span>Qty: <b>'+esc(o.so_luong)+'</b></span>':'')+(o.noi_nhan?'<span>Send to: <b>'+esc(o.noi_nhan)+'</b></span>':'')+'<span>Requested by: <b>'+esc(o.nguoi_tao)+'</b> · '+ddTime(o.tg_tao)+'</span></div>'+
+  return '<div class="ddcard'+(act?' act':'')+'"><div class="ddmain">'+(p?'<div class="ddpj">'+lchip(p.luong)+'<b>'+esc(p.ten)+'</b></div>':'<div class="ddpj none">No project</div>')+'<div class="ddt"><span class="mono">'+dmy(String(o.ngay).slice(0,10))+'</span><b>'+esc(o.ten_ho_so)+'</b><span class="st '+ddStCls(o.trang_thai)+'">'+esc(DD_EN[o.trang_thai]||o.trang_thai)+'</span></div>'+
+    '<div class="ddmeta">'+(o.so_luong?'<span>Qty: <b>'+esc(o.so_luong)+'</b></span>':'')+(o.noi_nhan?'<span>Send to: <b>'+esc(o.noi_nhan)+'</b></span>':'')+'<span>Requested by: <b>'+esc(o.nguoi_tao)+'</b> · '+ddTime(o.tg_tao)+'</span></div>'+
     (o.ghi_chu?'<div class="muted" style="font-size:12px">'+esc(o.ghi_chu)+'</div>':'')+(o.b3_ghi_chu?'<div class="hint" style="background:var(--good-soft);margin:6px 0 0">Stamp note: '+esc(o.b3_ghi_chu)+'</div>':'')+
     (o.ly_do&&(o.trang_thai==='Từ chối'||o.trang_thai==='Đã hủy')?'<div class="hint" style="margin:6px 0 0">'+esc(o.ly_do)+'</div>':'')+
     '<div class="ddsteps">'+steps+'</div></div>'+(btn?'<div class="ddbtn">'+btn+'</div>':'')+'<div class="ddask" hidden></div></div>'}
